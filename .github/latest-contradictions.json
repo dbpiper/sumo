@@ -1,0 +1,419 @@
+{
+  "version": 1,
+  "complete": true,
+  "sumo_commit": "09a2f872342001cf8bfe2ea907a62607b593db1c",
+  "run_id": "50637072873",
+  "run_attempt": 1,
+  "engine": {
+    "commit": "332966b1a48e8337a9fdf41e35ef05d881b59805",
+    "fingerprint": "0931fae2aaf6de4dd6a9ebf9115b84ce67ca9e3e23bcc2757fba635e35930218"
+  },
+  "fingerprint": "ee87d3ca19b247d17e947ab1cffd113f25ced15c9492200cd846e00a40b5e369",
+  "constituents": [
+    {
+      "name": "Astronomy.kif",
+      "sha256": "c76b195e742b22110006b6d76527e83f066812b9fdfaf5f4e79bab4e4f65e195"
+    },
+    {
+      "name": "english_format.kif",
+      "sha256": "7725c447bad62e8df540e1d89a9308ab4db5cf91f7a01cd2b6a5c437dc7cba36"
+    },
+    {
+      "name": "domainEnglishFormat.kif",
+      "sha256": "0bf6154894ebdec70550f339d04c64f5fd9cbd17b18c54033c1bb18dd9b85f10"
+    },
+    {
+      "name": "ArabicCulture.kif",
+      "sha256": "a4be1089e200aebb002558ecc99cdea0c3619e319d3ccc89582f980b50ddb8c0"
+    },
+    {
+      "name": "Anatomy.kif",
+      "sha256": "fbe005e3824a051036b4b0a25010836612e2a8840c51292a2a7a225071e02c9e"
+    },
+    {
+      "name": "arteries.kif",
+      "sha256": "65e2b849571db9a444b664b7d5a55a0bdc51b67df0e83bde9cd470efd850b5df"
+    },
+    {
+      "name": "Biography.kif",
+      "sha256": "586d287bb6688139b459c7fcfe4f85cee4609d1e07b06af928d8282893880907"
+    },
+    {
+      "name": "Cars.kif",
+      "sha256": "c61305088e59f5060d6c863954a5d5133b5b2b1ce3eb48063836bacd52188bbf"
+    },
+    {
+      "name": "Catalog.kif",
+      "sha256": "67979f70a29f216bb2ef08d26aecb07671e2b756f0061977856ec385d455d68e"
+    },
+    {
+      "name": "Communications.kif",
+      "sha256": "8b6b879d5fc85d68fd65bab4cf16081e9360323ce5007f258743ad6473719bd2"
+    },
+    {
+      "name": "ComputerInput.kif",
+      "sha256": "08cea39582952d954fa3e487e47fcbc176aea83070cab6a1e6ebadc3f6d75954"
+    },
+    {
+      "name": "ComputingBrands.kif",
+      "sha256": "cc12a40aa423ed7c2c306a070f56248063fe2350523567484ef39c12b87fcc87"
+    },
+    {
+      "name": "CountriesAndRegions.kif",
+      "sha256": "4c304df935335dc2c958edd2b0f35e7d9a4905bf374982f7ba3e582646900fb8"
+    },
+    {
+      "name": "Cellular&TelephoneArchitecture.kif",
+      "sha256": "0aee55b27956beb7550ecce4d7fda1f330afb0faec1e2e3d8b82bf389be1d0d7"
+    },
+    {
+      "name": "Dining.kif",
+      "sha256": "46e831331592f7e8531b0049c6889edf3f8036d0fdad2f5931fb8871fe4442b5"
+    },
+    {
+      "name": "Economy.kif",
+      "sha256": "edd5265764ae9b58004a5af529de817553b7adfc75453fe06fea009e30c7f264"
+    },
+    {
+      "name": "emotion.kif",
+      "sha256": "84dea1b42549777265b668cb4a249b785bd67a855b5650374c5a43b90aa08639"
+    },
+    {
+      "name": "engineering.kif",
+      "sha256": "eb1169e5676ad0e562bbeb680c9c049fa753e452082992c81d2a10bdf3daaa7c"
+    },
+    {
+      "name": "Facebook.kif",
+      "sha256": "bd83443baa2d88f27f4b28ad36f2af73be69dacb4e11184267437db0ea8748fe"
+    },
+    {
+      "name": "FinancialOntology.kif",
+      "sha256": "fdd7614d44f2f1e8f41ba4d953dcb6fe3f4a8bb71194ee15b35a1c24a915ebc5"
+    },
+    {
+      "name": "Food.kif",
+      "sha256": "a8dc36592b573bea0bc7d3c9ddfdadeab056a8fda4ca4d983023b104a0c84e7c"
+    },
+    {
+      "name": "Geography.kif",
+      "sha256": "aa4ce8c54a24f448b9461fcb58bfb63466b41ca690e116bc64adbb56a4568521"
+    },
+    {
+      "name": "Government.kif",
+      "sha256": "f0b81e636eb2618f3934628396acd0b29fb60473ffc863595e9fa49cdacce92c"
+    },
+    {
+      "name": "Hotel.kif",
+      "sha256": "990e522a81c1e21cf881113c4d9b52be69397b71205e57233552ba3efb17a52b"
+    },
+    {
+      "name": "HouseholdAppliances.kif",
+      "sha256": "eee7be9f2330f52b77ce63e9747e3f67b0c99991854355257518a37bc50994d5"
+    },
+    {
+      "name": "Justice.kif",
+      "sha256": "4c0060fc8625791cf0b604321f98673f0d449d819efa2906f00a48e6d6375ee3"
+    },
+    {
+      "name": "Languages.kif",
+      "sha256": "90c1673e9a1010850569438a2ff750d91213626452c72e101f5ce3ae851fe43d"
+    },
+    {
+      "name": "Law.kif",
+      "sha256": "d47c3391ec78b285d42b8b4c7090da7240c375f8ebf23b50b4d92381e8cb463b"
+    },
+    {
+      "name": "Media.kif",
+      "sha256": "6577b836014475874b16e4a685dcf3e0e41f947a6ac1e0a5c48ad2e1dc3ac285"
+    },
+    {
+      "name": "Medicine.kif",
+      "sha256": "4dd14f721fd561b3f971ebf1398b257021eb4e3b70b02e5f8deb3e0788c572d7"
+    },
+    {
+      "name": "Merge.kif",
+      "sha256": "4a94751b825a6632082d0614d539783700dae5beed6b5dba33296e2f7b17bc06"
+    },
+    {
+      "name": "Mid-level-ontology.kif",
+      "sha256": "18def515ec6c06a80f22337c943f73cba92c7d413c8db805e0a1de7fcf46d642"
+    },
+    {
+      "name": "MilitaryDevices.kif",
+      "sha256": "983c5cb09fad0bf9e492bd32b0fbfa77c27dba0836942ddba325a277804720e1"
+    },
+    {
+      "name": "Military.kif",
+      "sha256": "b59281f36f1a3ce9add7a5208fdabc6888989e42026ac7f922a5c603b55620ff"
+    },
+    {
+      "name": "MilitaryPersons.kif",
+      "sha256": "03db60f5d34086cbcf5a5797b292580c579a54245e23ec9225032fc513e32166"
+    },
+    {
+      "name": "MilitaryProcesses.kif",
+      "sha256": "4bad7b34c59406b7ffdc6b69f4148809f2ee0f57c691334d558d3c3d36594f1a"
+    },
+    {
+      "name": "Music.kif",
+      "sha256": "196323d7e3790cbd7d3324b57eebaa456a4f8e88cebeecb708429cb75479bef8"
+    },
+    {
+      "name": "naics.kif",
+      "sha256": "e7ee4ff982b26a98e6fbc0a163702f8f729c8c261277b83a2727ba88438480b0"
+    },
+    {
+      "name": "People.kif",
+      "sha256": "1cf650d714c3a7003023a0a35ffbfb0fc0852bec4a0171670faa3a230230b940"
+    },
+    {
+      "name": "pictureList.kif",
+      "sha256": "bfb9700e5acb8458f8ddbd7a205010eddf623420cf70cbfc6b872c566d9c427a"
+    },
+    {
+      "name": "pictureList-ImageNet.kif",
+      "sha256": "a4465c213a0081bd35b271109e7bfd14d6b117717ae4af68a12396cf94984510"
+    },
+    {
+      "name": "QoSontology.kif",
+      "sha256": "ebd33b541f96a32d987a3caed0f07f80fd2140813f3800cb87c39e3ed34abad0"
+    },
+    {
+      "name": "Sports.kif",
+      "sha256": "a03286bdb9c5cf1d2a1e5a5017a225904fd17d56869cf7eb6e21fb16bdd8e55b"
+    },
+    {
+      "name": "TransnationalIssues.kif",
+      "sha256": "abba48e36722e81fc8bef776e1e06a5d6059c1d54645364d1909c02534800b1a"
+    },
+    {
+      "name": "Transportation.kif",
+      "sha256": "591e3443242a0ecba06bef7a499829751161396b1549e11af753aa0137430220"
+    },
+    {
+      "name": "TransportDetail.kif",
+      "sha256": "0322bc25ceb1b46e28907d3707407758a0b6742101d309da6198299423dead89"
+    },
+    {
+      "name": "UXExperimentalTerms.kif",
+      "sha256": "df6ed52853ecbc88d8bc6e07d8dda082131839402f26cdc3e71acebfc4ad5d4f"
+    },
+    {
+      "name": "VirusProteinAndCellPart.kif",
+      "sha256": "c3a7f234de6c52ca11bfc5ca14d08decbc3208482f50fda7cf1783c2ab705684"
+    },
+    {
+      "name": "Weather.kif",
+      "sha256": "4277d717028b12909e7a62826728e7510e15cb9e91efae2d129fdb5b7bb34d8e"
+    },
+    {
+      "name": "WMD.kif",
+      "sha256": "b85fdebd7f73bffd372b709b6ed376b01dec0dd07952a28edfee368a1ce0ca1a"
+    },
+    {
+      "name": "capabilities.kif",
+      "sha256": "57ccdb0098346eb3a3b6ccb5742f9a660c44d716c4d6b557f7a2efba4d6daf62"
+    }
+  ],
+  "config": {
+    "backend": "native",
+    "timeLimitSecs": 10,
+    "maxSteps": 500000,
+    "maxLits": 12,
+    "forwardClose": true,
+    "wantProof": true,
+    "profile": false,
+    "selectionTolerancePct": 0
+  },
+  "request": {
+    "count": 1,
+    "batch": 1,
+    "limit": 64
+  },
+  "findings": [
+    {
+      "seed": 0,
+      "step": 608,
+      "proof_steps": 23,
+      "axioms": [
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (subAttribute ?ATTR1 ?ATTR2) (instance ?ATTR2 ?CLASS)) (instance ?ATTR1 ?CLASS))",
+          "line": 703
+        },
+        {
+          "file": "Medicine.kif",
+          "kif": "(subAttribute Arthritis JointPain)",
+          "line": 2585
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (rangeSubclass ?FUNCTION ?CLASS) (equal (AssignmentFn ?FUNCTION @ROW) ?VALUE)) (subclass ?VALUE ?CLASS))",
+          "line": 332
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(equal (?FUNCTION @ROW) (AssignmentFn ?FUNCTION @ROW))",
+          "line": 793
+        },
+        {
+          "file": "Mid-level-ontology.kif",
+          "kif": "(rangeSubclass PainFn Pain)",
+          "line": 9517
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (subclass ?X ?Y) (instance ?Z ?X)) (instance ?Z ?Y))",
+          "line": 136
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass BiologicalAttribute InternalAttribute)",
+          "line": 19880
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass InternalAttribute Attribute)",
+          "line": 1982
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass Attribute Abstract)",
+          "line": 1884
+        },
+        {
+          "file": "Mid-level-ontology.kif",
+          "kif": "(subclass Pain PathologicProcess)",
+          "line": 27196
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass PathologicProcess BiologicalProcess)",
+          "line": 11380
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass BiologicalProcess InternalChange)",
+          "line": 11121
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass InternalChange Process)",
+          "line": 13857
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass Process Physical)",
+          "line": 1785
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(partition Entity Physical Abstract)",
+          "line": 816
+        },
+        {
+          "file": "Medicine.kif",
+          "kif": "(exists (?JOINT) (and (instance ?JOINT BodyJoint) (instance JointPain (PainFn ?JOINT))))",
+          "line": 2292
+        }
+      ]
+    },
+    {
+      "seed": 0,
+      "step": 608,
+      "proof_steps": 26,
+      "axioms": [
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (subAttribute ?ATTR1 ?ATTR2) (instance ?ATTR2 ?CLASS)) (instance ?ATTR1 ?CLASS))",
+          "line": 703
+        },
+        {
+          "file": "Medicine.kif",
+          "kif": "(subAttribute RheumatoidArthritis Arthritis)",
+          "line": 2592
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (rangeSubclass ?FUNCTION ?CLASS) (equal (AssignmentFn ?FUNCTION @ROW) ?VALUE)) (subclass ?VALUE ?CLASS))",
+          "line": 332
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(equal (?FUNCTION @ROW) (AssignmentFn ?FUNCTION @ROW))",
+          "line": 793
+        },
+        {
+          "file": "Mid-level-ontology.kif",
+          "kif": "(rangeSubclass PainFn Pain)",
+          "line": 9517
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(=> (and (subclass ?X ?Y) (instance ?Z ?X)) (instance ?Z ?Y))",
+          "line": 136
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass DiseaseOrSyndrome BiologicalAttribute)",
+          "line": 20090
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass BiologicalAttribute InternalAttribute)",
+          "line": 19880
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass InternalAttribute Attribute)",
+          "line": 1982
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass Attribute Abstract)",
+          "line": 1884
+        },
+        {
+          "file": "Mid-level-ontology.kif",
+          "kif": "(subclass Pain PathologicProcess)",
+          "line": 27196
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass PathologicProcess BiologicalProcess)",
+          "line": 11380
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass BiologicalProcess InternalChange)",
+          "line": 11121
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass InternalChange Process)",
+          "line": 13857
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(subclass Process Physical)",
+          "line": 1785
+        },
+        {
+          "file": "Merge.kif",
+          "kif": "(partition Entity Physical Abstract)",
+          "line": 816
+        },
+        {
+          "file": "Medicine.kif",
+          "kif": "(subAttribute Arthritis JointPain)",
+          "line": 2585
+        },
+        {
+          "file": "Medicine.kif",
+          "kif": "(exists (?JOINT) (and (instance ?JOINT BodyJoint) (instance JointPain (PainFn ?JOINT))))",
+          "line": 2292
+        }
+      ]
+    }
+  ]
+}
