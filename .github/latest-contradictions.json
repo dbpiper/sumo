@@ -1,14 +1,14 @@
 {
   "version": 1,
   "complete": true,
-  "sumo_commit": "74d630922dfad0df5d10589df9ceeda718bff602",
-  "run_id": "51808432578",
+  "sumo_commit": "f7e29dca848282f7d521229bab3771a937ed7a52",
+  "run_id": "51963834988",
   "run_attempt": 1,
   "engine": {
-    "commit": "332966b1a48e8337a9fdf41e35ef05d881b59805",
+    "commit": "770086a83bc11a7738405924dcf5a2086d744de3",
     "fingerprint": "0931fae2aaf6de4dd6a9ebf9115b84ce67ca9e3e23bcc2757fba635e35930218"
   },
-  "fingerprint": "2e9f197e7e1fb58998cbbdb73b1c71b880ab1548b47cd7dab1eac390f39ca579",
+  "fingerprint": "86e5e588962418833878ec75687266d3931be258e528904d1e300a10eccb11b9",
   "constituents": [
     {
       "name": "Astronomy.kif",
@@ -132,19 +132,19 @@
     },
     {
       "name": "MedicalConditions.kif",
-      "sha256": "c975908a4c32ed69e95b41242f2edafcb58480469ca4824e9f19c21b1e3a5607"
+      "sha256": "8d35c5ae7400a22dd4e1c80400832e2f9b0917928c77218a7f3a8fc94a30b77f"
     },
     {
       "name": "Medicine.kif",
-      "sha256": "405d2890f5d3da7ccd7af8d47738201ce2983793336027a83ba6e9bce2099c9c"
+      "sha256": "b7ad3433357df1e0861ffa547364f7d6ef2e85a691cc951f02f544bf9210161f"
     },
     {
       "name": "Merge.kif",
-      "sha256": "b2176e8c1bc97c0f5f12f47de7b3cc909d968b69dd68796eac900ddae44a35ac"
+      "sha256": "2a1fd11032fb093066555254087a51693bef5ef2b17a673181e16d6e32290877"
     },
     {
       "name": "Mid-level-ontology.kif",
-      "sha256": "d5aa87062534b4a9601ba6901939561bd2080fcf7ce3c34cfc4314619751de8c"
+      "sha256": "36b2c573aaa4e078d165ffdd40c193ed20c63d3257ca4206ad7850c79dc4bb0c"
     },
     {
       "name": "MilitaryDevices.kif",
@@ -152,7 +152,7 @@
     },
     {
       "name": "Military.kif",
-      "sha256": "b59281f36f1a3ce9add7a5208fdabc6888989e42026ac7f922a5c603b55620ff"
+      "sha256": "d04017846ffdd34739c5df794bc659f9c20ac5f3700754d3a8cc81ac74cde3a4"
     },
     {
       "name": "MilitaryPersons.kif",
@@ -176,7 +176,7 @@
     },
     {
       "name": "Pharmacology.kif",
-      "sha256": "e7e595748567957fbe9d528fc208a5d14a20052e301c83197d94b58faf3df3fc"
+      "sha256": "a5788339308f2bc08e844ad668cefd5650ed1f71b7955300116a70ffeadaa2c1"
     },
     {
       "name": "pictureList.kif",
