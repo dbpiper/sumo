@@ -965,20 +965,25 @@ lungs during &%Vocalizing. ")
 (documentation VocalFold EnglishWrittenLanguage "A smooth muscle found in pairs
 and comprising the &%VocalCords.")
 
+;; ?D used to be universally quantified in the antecedent, so this held of
+;; anything lacking some disease -- everything.  It is meant only of the
+;; disease-free, stated as a disjunction to keep the quantifier out of the
+;; antecedent.
 (=>
-  (and
-    (instance ?V VocalCords)
-    (instance ?D DiseaseOrSyndrome)
-    (not
-      (attribute ?V ?D)))
-  (exists (?F1 ?F2)
-    (and
-      (instance ?F1 VocalFold)
-      (instance ?F2 VocalFold)
-      (not
-        (equal ?F1 ?F2))
-      (part ?F1 ?V)
-      (part ?F2 ?V))))
+  (instance ?V VocalCords)
+  (or
+    (exists (?D)
+      (and
+        (instance ?D DiseaseOrSyndrome)
+        (attribute ?V ?D)))
+    (exists (?F1 ?F2)
+      (and
+        (instance ?F1 VocalFold)
+        (instance ?F2 VocalFold)
+        (not
+          (equal ?F1 ?F2))
+        (part ?F1 ?V)
+        (part ?F2 ?V)))))
 
 (documentation Speaking EnglishWrittenLanguage "Any &%LinguisticCommunication
 by a &%Human which involves his/her vocal cords.")
@@ -2960,20 +2965,25 @@ which the animal cannot digest, or may be harmful, so the breakdown of
 the biological waste removal process can be evidence or cause of a
 &%DiseaseOrSyndrome.")
 
+;; ?D used to be universally quantified in the antecedent, so this held of
+;; anything lacking some disease -- everything.  It is meant only of the
+;; disease-free, stated as a disjunction to keep the quantifier out of the
+;; antecedent.
 (=>
-  (and
-    (instance ?ANI Animal)
-    (instance ?D DiseaseOrSyndrome)
-    (not
-      (attribute ?ANI ?D)))
-  (exists (?P ?W)
-    (and
-      (instance ?P BiologicalProcess)
-      (instance ?P Removing)
-      (origin ?P ?ANI)
-      (instance ?W Sewage)
-      (experiencer ?P ?ANI)
-      (objectTransferred ?P ?W))))
+  (instance ?ANI Animal)
+  (or
+    (exists (?D)
+      (and
+        (instance ?D DiseaseOrSyndrome)
+        (attribute ?ANI ?D)))
+    (exists (?P ?W)
+      (and
+        (instance ?P BiologicalProcess)
+        (instance ?P Removing)
+        (origin ?P ?ANI)
+        (instance ?W Sewage)
+        (experiencer ?P ?ANI)
+        (objectTransferred ?P ?W)))))
 
 (subclass Bidet WashingDevice)
 (documentation Bidet EnglishWrittenLanguage "&%Bidet is a &%WashingDevice intended for
@@ -7519,12 +7529,17 @@ shortness of breath, and chest pain. Bronchitis can be &%AcuteBronchitis or
 &%ChronicBronchitis.[from Wikipedia]")
 (termFormat EnglishWrittenLanguage Bronchitis "bronchitis")
 
+;; ?BRONCH was free here, so the axiom made everything a &%BronchialDuct and
+;; any bronchitis patient made the KB inconsistent.  &%Pneumonia's axiom gives
+;; the intended shape.
 (=>
   (attribute ?H Bronchitis)
-  (exists (?I)
+  (exists (?I ?BRONCH)
     (and
       (instance ?BRONCH BronchialDuct)
-      (instance ?I ?BRONCH)
+      (part ?BRONCH ?H)
+      (instance ?I
+        (InflammationFn ?BRONCH))
       (experiencer ?I ?H))))
 
 (documentation ChronicBronchitis EnglishWrittenLanguage "&%ChronicBronchitis is a type of &%Bronchitis characterized by a productive cough that persists for a significant period, typically defined as occurring for at least three months in two consecutive years, and is often a component of &%ChronicObstructivePulmonaryDisease.")
@@ -13269,20 +13284,25 @@ to furnish the blood with oxygen and to remove carbon dioxide.")
       (instance ?LUNG Lung)
       (component ?LUNG ?ANIMAL))))
 
+;; ?D used to be universally quantified in the antecedent, so this held of
+;; anything lacking some disease -- everything.  It is meant only of the
+;; disease-free, stated as a disjunction to keep the quantifier out of the
+;; antecedent.
 (=>
-  (and
-    (instance ?H Primate)
-    (instance ?D DiseaseOrSyndrome)
-    (not
-      (attribute ?H ?D)))
-  (exists (?L1 ?L2)
-    (and
-      (instance ?L1 Lung)
-      (instance ?L2 Lung)
-      (not
-        (equal ?L1 ?L2))
-      (part ?L1 ?H)
-      (part ?L2 ?H))))
+  (instance ?H Primate)
+  (or
+    (exists (?D)
+      (and
+        (instance ?D DiseaseOrSyndrome)
+        (attribute ?H ?D)))
+    (exists (?L1 ?L2)
+      (and
+        (instance ?L1 Lung)
+        (instance ?L2 Lung)
+        (not
+          (equal ?L1 ?L2))
+        (part ?L1 ?H)
+        (part ?L2 ?H)))))
 
 (subclass Chest AnimalAnatomicalStructure)
 (documentation Chest EnglishWrittenLanguage "The part of the &%Torso that
@@ -14132,13 +14152,26 @@ the anus and which is used in digesting Food.")
 (documentation BodyOrifice EnglishWrittenLanguage "Any &%HoleRegion in the body of
 an &%Animal.")
 
+;; An orifice IS a hole, and its host is the structure it is a hole in.  The
+;; axiom said the reverse -- (equal ?BO (HoleHostFn ?H)) makes the orifice the
+;; HOST of some hole, that is, the body part rather than the opening -- which
+;; contradicted this term's own documentation one line above it, "any
+;; &%HoleRegion in the body of an &%Animal".  &%HoleHostFn maps a hole to the
+;; object it is a hole in, so the argument and the value were exchanged.
+;;
+;; Both readings are consistent with the type hierarchy, which is why nothing
+;; caught it: &%HoleRegion is a &%Region and so an &%Object, &%BodyOrifice is a
+;; &%BodyPart and so an &%OrganicObject, and the two are nowhere declared
+;; disjoint.  A hole that is also organic tissue is unusual and not forbidden.
 (=>
   (instance ?BO BodyOrifice)
-  (exists (?H)
-    (and
-      (instance ?H HoleRegion)
-      (equal ?BO
-        (HoleHostFn ?H)))))
+  (and
+    (instance ?BO HoleRegion)
+    (exists (?HOST)
+      (and
+        (instance ?HOST AnatomicalStructure)
+        (equal ?HOST
+          (HoleHostFn ?BO))))))
 
 (subclass GastroIntestinalTract AnimalAnatomicalStructure)
 (documentation GastroIntestinalTract EnglishWrittenLanguage "The digestive path of
@@ -14170,7 +14203,16 @@ an &%Animal, consisting of the &%Mouth, &%Esophagus, &%Stomach, &%Intestines and
 (documentation Anus EnglishWrittenLanguage "The &%Anus is a &%BodyOrifice that serves as the terminal opening of the digestive tract through which waste is expelled from the &%BodyPart.")
 (subclass Anus BodyOrifice)
 (documentation Vagina EnglishWrittenLanguage "The &%Vagina is a &%BodyOrifice that serves as the muscular canal extending from the cervix to the external surface of the female reproductive tract, functioning as a &%BodyPart of the female &%AnatomicalStructure.")
-(subclass Vagina BodyOrifice)
+(subclass Vagina BodyVessel)
+;; The vagina is a canal and not an opening, by the same argument as &%Urethra
+;; in Anatomy.kif: it has an orifice, the introitus at its outer end, and is not
+;; one.  &%BodyOrifice was its only parent, so this replaces rather than refines.
+;;
+;; &%Mouth and &%Anus above are left alone and neither is obviously right.  A
+;; mouth is a cavity with an opening at the front of it, and &%Mouth carries
+;; &%AnimalAnatomicalStructure and &%BodyPart as well, plus &%Object twice over
+;; in the tiny KBs.  An anus is closer to a genuine opening, with the anal canal
+;; above it, so of the four members of this class it is the one the class fits.
 (subclass Esophagus BodyVessel)
 (documentation Esophagus EnglishWrittenLanguage "A &%BodyVessel that is a conduit
 for &%Food subject to &%Ingesting.")
@@ -14926,20 +14968,25 @@ become reproductive.")
       (instance ?ANIMAL Animal)
       (part ?LEG ?ANIMAL))))
 
+;; ?D used to be universally quantified in the antecedent, so this held of
+;; anything lacking some disease -- everything.  It is meant only of the
+;; disease-free, stated as a disjunction to keep the quantifier out of the
+;; antecedent.
 (=>
-  (and
-    (instance ?H Primate)
-    (instance ?D DiseaseOrSyndrome)
-    (not
-      (attribute ?H ?D)))
-  (exists (?L1 ?L2)
-    (and
-      (instance ?L1 Leg)
-      (instance ?L2 Leg)
-      (not
-        (equal ?L1 ?L2))
-      (part ?L1 ?H)
-      (part ?L2 ?H))))
+  (instance ?H Primate)
+  (or
+    (exists (?D)
+      (and
+        (instance ?D DiseaseOrSyndrome)
+        (attribute ?H ?D)))
+    (exists (?L1 ?L2)
+      (and
+        (instance ?L1 Leg)
+        (instance ?L2 Leg)
+        (not
+          (equal ?L1 ?L2))
+        (part ?L1 ?H)
+        (part ?L2 ?H)))))
 
 (subclass Foot AnimalAnatomicalStructure)
 (subclass Foot BodySegment)
@@ -14953,20 +15000,25 @@ with the ground in locomotion of the &%Animal.")
       (instance ?LIMB Leg)
       (part ?FOOT ?LIMB))))
 
+;; ?D used to be universally quantified in the antecedent, so this held of
+;; anything lacking some disease -- everything.  It is meant only of the
+;; disease-free, stated as a disjunction to keep the quantifier out of the
+;; antecedent.
 (=>
-  (and
-    (instance ?H Primate)
-    (instance ?D DiseaseOrSyndrome)
-    (not
-      (attribute ?H ?D)))
-  (exists (?L1 ?L2)
-    (and
-      (instance ?L1 Foot)
-      (instance ?L2 Foot)
-      (not
-        (equal ?L1 ?L2))
-      (part ?L1 ?H)
-      (part ?L2 ?H))))
+  (instance ?H Primate)
+  (or
+    (exists (?D)
+      (and
+        (instance ?D DiseaseOrSyndrome)
+        (attribute ?H ?D)))
+    (exists (?L1 ?L2)
+      (and
+        (instance ?L1 Foot)
+        (instance ?L2 Foot)
+        (not
+          (equal ?L1 ?L2))
+        (part ?L1 ?H)
+        (part ?L2 ?H)))))
 
 (subclass Ankle BodyJoint)
 (documentation Ankle EnglishWrittenLanguage "The joint in the &%Leg that connects the tibia and the
@@ -35011,6 +35063,67 @@ numbers are equal or nearly so.")
   (modalAttribute
     (greaterThan 0.9
       (DivisionFn ?N2 ?N1)) Unlikely))
+
+(instance precision TernaryPredicate)
+(domain precision 1 Quantity)
+(domain precision 2 Quantity)
+(domain precision 3 Quantity)
+(documentation precision EnglishWrittenLanguage "(&%precision ?VALUE ?LOWER
+?UPPER) means that ?VALUE is known to lie between ?LOWER and ?UPPER, inclusive
+of both.
+
+It is a refinement of &%approximateValue.  That relation says two numbers are
+equal or nearly so and declines to say how nearly, which is enough to license
+the &%modalAttribute claims above and not enough to compute with.  This one
+takes the range instead, so that how nearly is part of what is asserted: the
+width of the interval is the precision of the value, and two measurements of
+the same thing become comparable.
+
+All three arguments are &%Quantity rather than &%RealNumber, because
+&%greaterThan and &%lessThan are &%RelationExtendedToQuantities, so the bounds
+may be &%PhysicalQuantities and a range of temperatures or of lengths is as
+well formed as a range of numbers.  Note that &%SubtractionFn is NOT extended
+to quantities, so the width of an interval can be computed only where the
+bounds are numbers.")
+(format EnglishWrittenLanguage precision "%1 lies %n between %2 and %3")
+(termFormat EnglishWrittenLanguage precision "precision")
+
+(=>
+  (precision ?VALUE ?LOWER ?UPPER)
+  (not
+    (greaterThan ?LOWER ?UPPER)))
+
+(=>
+  (precision ?VALUE ?LOWER ?UPPER)
+  (not
+    (lessThan ?VALUE ?LOWER)))
+
+(=>
+  (precision ?VALUE ?LOWER ?UPPER)
+  (not
+    (greaterThan ?VALUE ?UPPER)))
+
+;; The refinement, stated: a range is what makes two values count as
+;; approximately equal.  Guarded to numbers, because &%approximateValue takes
+;; &%RealNumbers where this relation takes &%Quantities.
+(=>
+  (and
+    (precision ?VALUE1 ?LOWER ?UPPER)
+    (precision ?VALUE2 ?LOWER ?UPPER)
+    (instance ?VALUE1 RealNumber)
+    (instance ?VALUE2 RealNumber))
+  (approximateValue ?VALUE1 ?VALUE2))
+
+;; A narrower range is the stronger claim, and entails every wider one that
+;; contains it.
+(=>
+  (and
+    (precision ?VALUE ?LOWER1 ?UPPER1)
+    (not
+      (greaterThan ?LOWER2 ?LOWER1))
+    (not
+      (lessThan ?UPPER2 ?UPPER1)))
+  (precision ?VALUE ?LOWER2 ?UPPER2))
 
 (subclass Invoice FinancialText)
 (documentation Invoice EnglishWrittenLanguage "A &%FinancialText which refers to the &%Selling of physical goods and

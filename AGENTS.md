@@ -184,6 +184,46 @@ Write axioms in the `Merge.kif` layout:
 
 Use the same layout when you show an axiom in a report or a message.
 
+### Check parenthesis balance yourself
+
+**An unbalanced parenthesis does not show up as a validation error.** The parse
+stops where the imbalance is, every form after it is dropped, and the validator
+then has less to complain about -- so a file truncated two thousand lines early
+can report exactly the error and warning counts it reported when it was whole.
+A clean validate is not evidence that a file parsed.
+
+After any edit, check the depth outside string literals before trusting any
+other check, and do it in the same script that writes the file so a bad edit
+never reaches disk:
+
+```python
+def depth(src):
+    d = 0; ins = False; i = 0
+    while i < len(src):
+        c = src[i]
+        if ins:
+            if c == '"': ins = False
+        elif c == '"': ins = True
+        elif c == ';':                    # skip to end of line
+            while i < len(src) and src[i] != '\n': i += 1
+        elif c == '(': d += 1
+        elif c == ')': d -= 1
+        i += 1
+    return d
+
+assert depth(open(path).read()) == 0
+```
+
+**Comments must be skipped, not just strings.** A version of this check that
+skipped only string literals reported `Mid-level-ontology.kif` at depth 2 and
+`Merge.kif` at depth 1 — both of which parse perfectly. Commented-out axioms
+leave unbalanced parentheses behind, and there are enough of them in the core
+files to make a naive counter useless. Compare depth against zero, not against
+whatever the file measured before your edit, once comments are skipped.
+
+A term count that falls when nothing was deleted is the other symptom; the
+`ruleaudit.py` figure is worth watching for that reason.
+
 ## 5. Files
 
 **New `.kif` files** start with the standard header. Copy it from

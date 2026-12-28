@@ -8368,6 +8368,68 @@ fewer.")
 (format EnglishWrittenLanguage diseaseCytopenia "%1 is a shortage of %2")
 (termFormat EnglishWrittenLanguage diseaseCytopenia "disease cytopenia")
 
+(instance diseaseCellShortage TernaryPredicate)
+(domain diseaseCellShortage 1 DiseaseOrSyndrome)
+(domainSubclass diseaseCellShortage 2 Cell)
+(domainSubclass diseaseCellShortage 3 SelfConnectedObject)
+(documentation diseaseCellShortage EnglishWrittenLanguage "(&%diseaseCellShortage
+?DISEASE ?CELL ?MEDIUM) means that having ?DISEASE consists, in part, in there
+being fewer ?CELLs in a given quantity of ?MEDIUM than there are in an organism
+without the condition.
+
+It is &%diseaseCytopenia with the medium made an argument instead of fixed.
+That relation counts cells in &%Blood -- its axiom names &%Blood twice -- and
+the domain, which takes any &%Cell, invites the mistake of using it for cells
+that are not in blood.  Two facts in this file made exactly that mistake and are
+corrected with this relation: a shortage of &%Melanocytes, which are the cells
+of the &%Skin, and of &%Sperm, which are in &%Semen.  Read literally, both said
+the cells were missing from the bloodstream.
+
+The third argument is a &%subclass of &%SelfConnectedObject because the media
+divide across a disjointness: &%Blood and &%Semen are &%BodySubstances and so
+&%Substances, &%Skin is an &%AnatomicalStructure and so a &%CorpuscularObject,
+and Merge.kif declares those two disjoint.  &%SelfConnectedObject is the nearest
+class above both.")
+(format EnglishWrittenLanguage diseaseCellShortage "%1 is a shortage of %2 in %3")
+(termFormat EnglishWrittenLanguage diseaseCellShortage "disease cell shortage")
+
+(=>
+  (and
+    (diseaseCellShortage ?DISEASE ?CELLTYPE ?MEDIUM)
+    (attribute ?SICK ?DISEASE)
+    (instance ?WELL Organism)
+    (not
+      (attribute ?WELL ?DISEASE))
+    (instance ?M1 ?MEDIUM)
+    (part ?M1 ?SICK)
+    (measure ?M1
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (instance ?M2 ?MEDIUM)
+    (part ?M2 ?WELL)
+    (measure ?M2
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (equal ?COUNT1
+      (CardinalityFn
+        (KappaFn ?C
+          (and
+            (instance ?C ?CELLTYPE)
+            (part ?C ?M1)))))
+    (equal ?COUNT2
+      (CardinalityFn
+        (KappaFn ?C
+          (and
+            (instance ?C ?CELLTYPE)
+            (part ?C ?M2))))))
+  (lessThan ?COUNT1 ?COUNT2))
+
+;; &%diseaseCytopenia is this relation with the medium fixed to &%Blood, so the
+;; nine facts in this file that are genuinely about blood cells gain the general
+;; consequence and lose nothing.  The relation is kept rather than replaced
+;; because it is what chapter III's categories are named after.
+(=>
+  (diseaseCytopenia ?DISEASE ?CELLTYPE)
+  (diseaseCellShortage ?DISEASE ?CELLTYPE Blood))
+
 (=>
   (and
     (diseaseCytopenia ?DISEASE ?CELLTYPE)
@@ -19947,7 +20009,11 @@ damaged, which is why it is disfiguring and harmless, and why it burns in the
 sun -- &%Melanin is what absorbed the &%RadiatingUltraviolet.")
 (termFormat EnglishWrittenLanguage Vitiligo "vitiligo")
 (codeMapping ICD10CM "L80" Vitiligo)
-(diseaseCytopenia Vitiligo Melanocyte)
+;; Corrected from (diseaseCytopenia Vitiligo Melanocyte).  A &%Melanocyte is
+;; the cell of the &%Skin and is not in the blood, and &%diseaseCytopenia counts
+;; cells in blood, so the old fact said the melanocytes were missing from the
+;; bloodstream.
+(diseaseCellShortage Vitiligo Melanocyte Skin)
 (diseaseSite Vitiligo Skin)
 (diseaseAutoantibody Vitiligo Melanin)
 
@@ -22348,12 +22414,53 @@ cells.")
 
 (=>
   (instance ?S Semen)
-  (and
-    (attribute ?S Liquid)
+  (attribute ?S Liquid))
+
+;; Semen LIKELY contains &%Sperm and does not necessarily contain any.  The
+;; axiom here asserted the existence of a sperm cell in every instance, which
+;; made azoospermic semen impossible -- and this term's own documentation,
+;; three lines above, is about azoospermia being no cells in normal fluid.  The
+;; two contradicted each other from the moment both were written, in chapter
+;; XIV, and nothing detected it because no term for azoospermia existed to
+;; bring them together.  &%Azoospermia is added below, which is what forced the
+;; correction.
+(=>
+  (instance ?S Semen)
+  (modalAttribute
     (exists (?SP)
       (and
         (instance ?SP Sperm)
-        (part ?SP ?S)))))
+        (part ?SP ?S))) Likely))
+
+(instance Azoospermia DiseaseOrSyndrome)
+(documentation Azoospermia EnglishWrittenLanguage "The condition of producing
+&%Semen that contains no &%Sperm, ICD-10 N46.0.  The distinction the category
+turns on is between the fluid and the cells in it: the fluid is made by the
+&%Prostate and the glands beside it and may be entirely normal, while the cells
+come from the &%Testis, so azoospermia is a disease of the testis or of the
+tube out of it and not of the fluid at all.
+
+It is the term chapter XIV needed and did not define.  Its absence left
+&%Semen's own axiom asserting that every instance contains a sperm cell, which
+this condition is the standing counterexample to.")
+(termFormat EnglishWrittenLanguage Azoospermia "azoospermia")
+(codeMapping ICD10CM "N460" Azoospermia)
+(diseaseSite Azoospermia Testis)
+
+(=>
+  (and
+    (attribute ?ORG Azoospermia)
+    (instance ?SEMEN Semen)
+    (part ?SEMEN ?ORG))
+  (not
+    (exists (?SP)
+      (and
+        (instance ?SP Sperm)
+        (part ?SP ?SEMEN)))))
+
+(=>
+  (attribute ?ORG Azoospermia)
+  (attribute ?ORG MaleInfertility))
 
 (subclass Foreskin BodyCovering)
 (documentation Foreskin EnglishWrittenLanguage "The fold of &%Skin over the
@@ -22869,9 +22976,13 @@ and those have opposite treatments.")
 (diseaseSite MaleInfertility Testis)
 
 ;; Said as a shortage of the cells in the fluid, which is what the category is
-;; measured by.  &%diseaseCytopenia was built in chapter III for the blood and
-;; takes any &%Cell.
-(diseaseCytopenia MaleInfertility Sperm)
+;; measured by.  This was (diseaseCytopenia MaleInfertility Sperm), and the
+;; comment here used to defend it on the ground that &%diseaseCytopenia "takes
+;; any &%Cell" -- which its DOMAIN does and its AXIOM does not: the axiom counts
+;; cells in &%Blood, so the fact asserted that there are too few sperm in the
+;; bloodstream.  The domain being wider than the axiom is what made the error
+;; easy, and it is why the medium is now an argument.
+(diseaseCellShortage MaleInfertility Sperm Semen)
 
 ;; Where the shortage is, which the documentation states and the cytopenia
 ;; fact alone does not: in the &%Semen, which is what is examined.
@@ -27245,6 +27356,83 @@ protein that accumulates in Alzheimer's is on this chromosome.")
     (attribute ?ORG DownSyndrome)
     (attribute ?ORG VentricularSeptalDefect)))
 
+;; "A &%VentricularSeptalDefect or an &%AtrialSeptalDefect in about half."  The
+;; &%increasesLikelihood above is the weakening this claim had been reduced to,
+;; and MDC393 is the negative control that keeps it from being read as an
+;; entailment.  Both are kept: the weakening is what a prover can use, and the
+;; proportion is what the sentence actually says.  The disjunction is the
+;; documentation's own, and it matters -- it is half with a septal defect of
+;; either kind, not half with each.
+(=>
+  (and
+    (equal ?AFFECTED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG DownSyndrome)))))
+    (equal ?WITHDEFECT
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG DownSyndrome)
+            (or
+              (attribute ?ORG VentricularSeptalDefect)
+              (attribute ?ORG AtrialSeptalDefect)))))))
+  (approximateValue
+    (DivisionFn ?WITHDEFECT ?AFFECTED) 0.5))
+
+;; "The commonest chromosomal condition in living people and not the commonest
+;; in conceptions."  Two claims, and the pair is the most interesting
+;; superlative in the chapter, because the second reverses the first at a
+;; different time: the others happen as often and end sooner.  The first is the
+;; maximum shape restricted to the &%Living.  The second says only that some
+;; other chromosomal condition is at least as common when every organism that
+;; ever bore one is counted, which is as much as the sentence claims and no
+;; more -- it does not say which.
+(=>
+  (and
+    (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+    (not
+      (equal ?OTHER DownSyndrome))
+    (equal ?LIVINGDOWN
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Living)
+            (attribute ?I DownSyndrome)))))
+    (equal ?LIVINGOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Living)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?LIVINGDOWN ?LIVINGOTHER))
+
+(=>
+  (equal ?EVERDOWN
+    (CardinalityFn
+      (KappaFn ?I
+        (and
+          (instance ?I Organism)
+          (attribute ?I DownSyndrome)))))
+  (exists (?OTHER ?CHROMOSOME ?COUNT ?EVEROTHER)
+    (and
+      (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+      (not
+        (equal ?OTHER DownSyndrome))
+      (equal ?EVEROTHER
+        (CardinalityFn
+          (KappaFn ?I
+            (and
+              (instance ?I Organism)
+              (attribute ?I ?OTHER)))))
+      (not
+        (greaterThan ?EVERDOWN ?EVEROTHER)))))
+
 (instance Trisomy18 CongenitalMalformation)
 (documentation Trisomy18 EnglishWrittenLanguage "The condition of having three
 copies of &%Chromosome18, ICD-10 Q91.0 to Q91.3.  It is the second commonest
@@ -27292,6 +27480,141 @@ the diagnosis has her aorta looked at.")
 (codeMapping ICD10CM "Q96" TurnerSyndrome)
 (diseaseChromosomeCount TurnerSyndrome XChromosome 1)
 (diseaseHypoplasia TurnerSyndrome Ovary)
+
+;; "About nineteen in twenty end before birth."  A proportion, which this file
+;; had been unable to state and had been leaving in prose.  It is stated with
+;; the &%approximateValue of Mid-level-ontology.kif over the ratio of two
+;; counted populations, which is the shape the maintainer asked for and which
+;; the three proportion claims in this chapter now share.  The population is
+;; every organism that ever bore the condition, and the subpopulation is those
+;; of them that no &%Birth ever happened to -- which is what "ended before
+;; birth" says without needing a term for a conceptus.
+;;
+;; The counting goes through &%CardinalityFn over a &%KappaFn, and the counts
+;; are formed in the antecedent rather than the consequent, which is the shape
+;; &%diseaseCytopenia uses and the one that does not draw
+;; free-var-in-consequent.  Note the consequence recorded for letter XVII: no
+;; counting claim in this file can be proved from, because Merge.kif's own
+;; documentation for &%KappaFn says there is no axiomatic support for it.  The
+;; claim is asserted here so that it is stated at all.
+;;
+;; "Never born" is written as a universal over births rather than as a negated
+;; existential, which says the same thing: an existential anywhere in an
+;; antecedent draws existential-in-antecedent from the validator, and inside a
+;; &%KappaFn that sits in one it is a false positive -- the witness is under a
+;; negation and could never be wanted in the consequent -- but the baseline is
+;; kept clean rather than argued with.
+(=>
+  (and
+    (equal ?CONCEIVED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Organism)
+            (attribute ?ORG TurnerSyndrome)))))
+    (equal ?UNBORN
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Organism)
+            (attribute ?ORG TurnerSyndrome)
+            (forall (?BIRTH)
+              (=>
+                (instance ?BIRTH Birth)
+                (not
+                  (experiencer ?BIRTH ?ORG)))))))))
+  (approximateValue
+    (DivisionFn ?UNBORN ?CONCEIVED) 0.95))
+
+;; "The only monosomy in a human that is compatible with life at all."  A
+;; superlative, and the second kind of claim this file had been leaving in
+;; prose.  It is stated as the maintainer directed: &%KappaFn names the class
+;; without naming it -- living humans who bear a monosomy -- and two rules say
+;; that every member of it has this condition and that no human without the
+;; condition is a member.  The second is the first's contrapositive and is
+;; written out because a prover that cannot contrapose is the usual case.
+;;
+;; Two details carry real content.
+;;
+;; A monosomy is NOT simply a chromosome count of one.
+;; &%KlinefelterSyndrome carries a count of one &%YChromosome and is not a
+;; monosomy: the Y is the one chromosome that is never paired, so a single copy
+;; of it is the ordinary male complement.  The &%YChromosome is therefore
+;; excluded by name, and without that exclusion the class below would contain
+;; every man with Klinefelter's and the claim would be false.
+;;
+;; "Alive after birth" is split in two.  &%Living goes inside the class and
+;; being born is a conjunct of the rules rather than of the class, because an
+;; existential anywhere inside an antecedent draws existential-in-antecedent --
+;; and an unquantified &%Birth in the antecedent says the same thing, a rule's
+;; free variables being universally quantified over it.
+;;
+;; One more thing about the quantification, since it is easy to misread.  Only
+;; ?I is bound by the &%KappaFn; ?CONDITION and ?CHROMOSOME are free in its body
+;; and so are universally quantified over the whole rule.  The claim is
+;; therefore distributed rather than existential -- for each monosomy, whoever
+;; bears it and was born has this condition -- which says what the sentence says
+;; and avoids an existential in the antecedent.
+(=>
+  (and
+    (equal ?MONOSOMIC
+      (KappaFn ?I
+        (and
+          (instance ?I Human)
+          (attribute ?I Living)
+          (diseaseChromosomeCount ?CONDITION ?CHROMOSOME 1)
+          (not
+            (equal ?CHROMOSOME YChromosome))
+          (attribute ?I ?CONDITION))))
+    (instance ?X ?MONOSOMIC)
+    (instance ?BIRTH Birth)
+    (experiencer ?BIRTH ?X))
+  (attribute ?X TurnerSyndrome))
+
+(=>
+  (and
+    (equal ?MONOSOMIC
+      (KappaFn ?I
+        (and
+          (instance ?I Human)
+          (attribute ?I Living)
+          (diseaseChromosomeCount ?CONDITION ?CHROMOSOME 1)
+          (not
+            (equal ?CHROMOSOME YChromosome))
+          (attribute ?I ?CONDITION))))
+    (instance ?X Human)
+    (not
+      (attribute ?X TurnerSyndrome))
+    (instance ?BIRTH Birth)
+    (experiencer ?BIRTH ?X))
+  (not
+    (instance ?X ?MONOSOMIC)))
+
+;; "The commonest cause of primary absence of menstruation."  A superlative of
+;; the other kind -- a maximum rather than a uniqueness -- and it falls out of
+;; the counting apparatus above: more women have amenorrhea with this condition
+;; than with any other.  The &%increasesLikelihood fact asserted below is the
+;; part a prover can use; this is the part the sentence says.
+(=>
+  (and
+    (instance ?OTHER DiseaseOrSyndrome)
+    (not
+      (equal ?OTHER TurnerSyndrome))
+    (equal ?BYTURNER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Amenorrhea)
+            (attribute ?I TurnerSyndrome)))))
+    (equal ?BYOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Amenorrhea)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?BYTURNER ?BYOTHER))
 
 ;; Second pass over this term's documentation.  "Those born are female, of
 ;; short stature" and "the commonest cause of primary absence of menstruation
@@ -27362,7 +27685,7 @@ the &%AdrenalGland in a woman.  SUMO had &%Androgen, &%Estrogen and
 (documentation KlinefelterSyndrome EnglishWrittenLanguage "The condition of
 having two &%XChromosomes and a &%YChromosome, ICD-10 Q98.  The Y is present,
 so the body is male; the extra X costs the &%Testis, which is small and makes
-little testosterone and no sperm.  It is the commonest chromosomal condition
+little testosterone and little or no sperm.  It is the commonest chromosomal condition
 in men, affecting something like one in six hundred, and most of those who
 have it are never diagnosed -- which makes it the clearest case in the chapter
 of a chromosomal count that is compatible with an ordinary life, and the
@@ -27387,6 +27710,66 @@ rather than filing them with the trisomies of Q92.")
   (attribute ?ORG Male))
 
 (diseaseHyposecretion KlinefelterSyndrome Testis Testosterone)
+
+;; "And no sperm."  Recorded as blocked on there being no way to count cells in
+;; a body substance other than &%Blood; the block was in the wrong place.  The
+;; claim does not need a count, it needs the condition of having none, and that
+;; condition is &%Azoospermia, added with chapter XIV's &%Semen above.
+;;
+;; Stated as &%Likely rather than flatly, which is also a correction to the
+;; documentation above: a flat absence is false of this syndrome.  Sperm can be
+;; recovered from the testis of a substantial minority of men who have it, and
+;; an entailment here would make the fathers among them impossible.
+(=>
+  (attribute ?ORG KlinefelterSyndrome)
+  (modalAttribute
+    (attribute ?ORG Azoospermia) Likely))
+
+;; "Affecting something like one in six hundred."  The denominator is men, and
+;; the numerator needs no sex clause of its own because the axiom above entails
+;; &%Male from the condition.  The ratio is stated the way the English does,
+;; as the number of men per affected man, rather than as a fraction.
+(=>
+  (and
+    (equal ?MEN
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG Male)))))
+    (equal ?AFFECTED
+      (CardinalityFn
+        (KappaFn ?ORG
+          (and
+            (instance ?ORG Human)
+            (attribute ?ORG KlinefelterSyndrome))))))
+  (approximateValue
+    (DivisionFn ?MEN ?AFFECTED) 600.0))
+
+;; "The commonest chromosomal condition in men."  The same maximum shape as
+;; &%TurnerSyndrome's amenorrhea claim, quantified over the conditions that
+;; have a chromosome count at all, which is how this file says "chromosomal
+;; condition" without defining a class for it.
+(=>
+  (and
+    (diseaseChromosomeCount ?OTHER ?CHROMOSOME ?COUNT)
+    (not
+      (equal ?OTHER KlinefelterSyndrome))
+    (equal ?BYKLINEFELTER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Male)
+            (attribute ?I KlinefelterSyndrome)))))
+    (equal ?BYOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (attribute ?I Male)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?BYKLINEFELTER ?BYOTHER))
 
 (=>
   (attribute ?ORG KlinefelterSyndrome)
@@ -27664,6 +28047,26 @@ many children have one and lose it.")
 (diseaseSite HeartMurmur Heart)
 (diseaseSite HeartMurmur HeartValve)
 
+;; "A great many children have one and lose it."  The losing is the part with
+;; content, and it is stated with &%modalAttribute and &%Likely rather than as
+;; an entailment, because a murmur that persists is the one that matters and an
+;; entailment here would make it impossible.  The two intervals are the shape
+;; letter XVI introduced for &%TransitoryNeonatalCondition, which is the same
+;; idea one life stage earlier.
+(=>
+  (and
+    (attribute ?CHILD HeartMurmur)
+    (attribute ?CHILD HumanChild))
+  (modalAttribute
+    (exists (?EARLIER ?LATER)
+      (and
+        (earlier ?EARLIER ?LATER)
+        (holdsDuring ?EARLIER
+          (attribute ?CHILD HeartMurmur))
+        (holdsDuring ?LATER
+          (not
+            (attribute ?CHILD HeartMurmur))))) Likely))
+
 (=>
   (and
     (attribute ?ORG HeartMurmur)
@@ -27689,6 +28092,26 @@ majority of nosebleeds are coded here because no cause is found.")
 (diseaseProcess Epistaxis Bleeding)
 (diseaseSite Epistaxis NasalCavity)
 (diseaseSite Epistaxis Nose)
+
+;; "The great majority of nosebleeds are coded here because no cause is found."
+;; Stated as &%Likely over the same formula that &%InconclusiveDiagnosis
+;; negates, which is what makes it a claim about this letter rather than about
+;; noses: it is likely, of any given nosebleed, that nothing accounting for it
+;; will be found.
+(=>
+  (and
+    (attribute ?ORG Epistaxis)
+    (instance ?ORG Organism))
+  (modalAttribute
+    (not
+      (exists (?COND)
+        (and
+          (instance ?COND DiseaseOrSyndrome)
+          (not
+            (instance ?COND ClinicalFinding))
+          (increasesLikelihood
+            (attribute ?ORG ?COND)
+            (attribute ?ORG Epistaxis))))) Likely))
 
 (instance Hemoptysis ClinicalFinding)
 (documentation Hemoptysis EnglishWrittenLanguage "The &%ClinicalFinding of
@@ -27850,6 +28273,50 @@ acute abdomen, is the one that empties a surgical list.")
 (diseaseProcess AbdominalPain Pain)
 (diseaseSite AbdominalPain Abdomen)
 
+;; "The commonest reason a person is admitted to a hospital without a
+;; diagnosis."  Recorded as blocked on the ground that SUMO had no hospital,
+;; which was wrong: Mid-level-ontology.kif declares &%HospitalOrganization
+;; below &%CareOrganization, with &%HospitalBuilding beside it for the premises,
+;; and &%medicalPatient relating a &%Human to the organization that treats
+;; them.  The search that missed them looked for the exact string Hospital and
+;; not for near-names, which is the same mistake that produced a duplicate
+;; &%Anosmia in this letter.  The organization and not the building is what is
+;; wanted: a person is admitted to an institution.
+;;
+;; "Without a diagnosis" needs no clause of its own.  The comparison ranges over
+;; &%ClinicalFinding, and a clinical finding is by the definition in section 168
+;; what gets recorded when no diagnosis was made -- so quantifying over the
+;; class is already quantifying over the admissions the sentence means.
+;;
+;; On the quantification: ?HOSPITAL is free in the &%KappaFn body and so is
+;; universally quantified over the rule, which makes this a claim about each
+;; hospital rather than about hospitals in aggregate.  That is stronger than
+;; the sentence.  It is written this way because the aggregate reading needs an
+;; existential inside the antecedent, which the validator rejects, and it is
+;; defensible because SUMO has one hospital term and its documentation
+;; describes a general hospital; a specialist one would be a &%MedicalClinic.
+(=>
+  (and
+    (instance ?OTHER ClinicalFinding)
+    (not
+      (equal ?OTHER AbdominalPain))
+    (instance ?HOSPITAL HospitalOrganization)
+    (equal ?WITHPAIN
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (medicalPatient ?I ?HOSPITAL)
+            (attribute ?I AbdominalPain)))))
+    (equal ?WITHOTHER
+      (CardinalityFn
+        (KappaFn ?I
+          (and
+            (instance ?I Human)
+            (medicalPatient ?I ?HOSPITAL)
+            (attribute ?I ?OTHER))))))
+  (greaterThan ?WITHPAIN ?WITHOTHER))
+
 (instance Heartburn ClinicalFinding)
 (documentation Heartburn EnglishWrittenLanguage "The &%ClinicalFinding of a
 burning &%Pain behind the &%Sternum caused by the contents of the &%Stomach
@@ -27891,8 +28358,39 @@ a code gets to saying where the obstruction is.")
 ;; Mid-level-ontology.kif and so is not a &%BiologicalProcess, which
 ;; &%diseaseProcess requires of its second argument.  The same is true of the
 ;; &%Reading that &%Dyslexia below would have taken, declared
-;; &%ContentDevelopment in Merge.kif.  Both are stated with &%diseaseSite
-;; alone.
+;; &%ContentDevelopment in Merge.kif.  Neither is therefore stated with a
+;; relation; each gets an axiom of its own, in the shape Merge.kif uses for
+;; &%ImpairmentFn.
+;;
+;; That shape says an impairment of a process class holds of one thing when
+;; some other thing can carry the process out and this one cannot.  It is
+;; followed here with one change, and the change is the content: the impaired
+;; side is &%Unlikely rather than impossible.  &%ImpairmentFn's own axiom makes
+;; the bearer unable to perform the process at all, which is right for a total
+;; loss and wrong for a difficulty -- and these two categories are difficulties.
+;; The absolute form is already here where it belongs: &%Aphagia above entails
+;; that no &%Swallowing has this organism as its agent, which is exactly
+;; &%ImpairmentFn's claim, and &%Dysphagia is the weaker thing that R13
+;; separates from it.
+(=>
+  (and
+    (attribute ?ORG Dysphagia)
+    (instance ?ORG Human))
+  (exists (?OTHER)
+    (and
+      (instance ?OTHER Human)
+      (not
+        (equal ?OTHER ?ORG))
+      (modalAttribute
+        (exists (?SWALLOW2)
+          (and
+            (instance ?SWALLOW2 Swallowing)
+            (agent ?SWALLOW2 ?OTHER))) Possibility)
+      (modalAttribute
+        (exists (?SWALLOW1)
+          (and
+            (instance ?SWALLOW1 Swallowing)
+            (agent ?SWALLOW1 ?ORG))) Unlikely))))
 (diseaseSite Dysphagia Pharynx)
 
 (instance Aphagia ClinicalFinding)
@@ -28080,6 +28578,47 @@ blood that does, and the two are told apart by looking inside the lower
 (codeMapping ICD10CM "R231" Pallor)
 (diseaseSite Pallor Skin)
 
+;; "It follows either from less &%Blood reaching the skin or from less
+;; &%Hemoglobin in the blood that does."  A disjunction of two comparative
+;; claims, which no relation in this file can state: &%diseaseLocalDeficiency
+;; and &%diseaseDeficiency each assert one of the disjuncts as a fact of the
+;; condition, and the content here is that exactly one of them holds in any
+;; given patient.  So it is written out, with both comparisons inlined against
+;; an organism without the finding, in the shape &%diseaseDeficiency uses.
+;;
+;; The two disjuncts are told apart at the bedside by looking inside the lower
+;; &%Eyelid, where the skin is thin enough that only the second shows.
+(=>
+  (and
+    (attribute ?SICK Pallor)
+    (instance ?SICK Organism)
+    (instance ?WELL Organism)
+    (not
+      (attribute ?WELL Pallor))
+    (instance ?SKIN1 Skin)
+    (part ?SKIN1 ?SICK)
+    (instance ?SKIN2 Skin)
+    (part ?SKIN2 ?WELL)
+    (measure ?SKIN1
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (measure ?SKIN2
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (instance ?BLOOD1 Blood)
+    (part ?BLOOD1 ?SKIN1)
+    (instance ?BLOOD2 Blood)
+    (part ?BLOOD2 ?SKIN2)
+    (measure ?BLOOD1
+      (MeasureFn ?AMOUNT1 ?AMOUNTUNIT))
+    (measure ?BLOOD2
+      (MeasureFn ?AMOUNT2 ?AMOUNTUNIT))
+    (concentration
+      (MeasureFn ?HB1 ?HBUNIT) Hemoglobin ?PER ?BLOOD1)
+    (concentration
+      (MeasureFn ?HB2 ?HBUNIT) Hemoglobin ?PER ?BLOOD2))
+  (or
+    (lessThan ?AMOUNT1 ?AMOUNT2)
+    (lessThan ?HB1 ?HB2)))
+
 (instance Flushing ClinicalFinding)
 (documentation Flushing EnglishWrittenLanguage "The &%ClinicalFinding of
 &%Skin reddened by &%Blood filling the vessels within it, ICD-10 R23.2.  It is
@@ -28170,6 +28709,25 @@ harmless and is looked at carefully all the same, because the death of the
 (codeMapping ICD10CM "R253" Fasciculation)
 (diseaseSite Fasciculation Muscle)
 
+;; "Almost always harmless, and looked at carefully all the same."  Harmless is
+;; stated as it is meant -- that no &%LifeThreateningDisease accounts for it --
+;; and as &%Likely rather than as a fact, because the documentation's next
+;; clause is that the death of the nerve supplying a muscle produces it too,
+;; and that disease is life-threatening.  The modal is what lets both sentences
+;; stand.
+(=>
+  (and
+    (attribute ?ORG Fasciculation)
+    (instance ?ORG Organism))
+  (modalAttribute
+    (not
+      (exists (?COND)
+        (and
+          (instance ?COND LifeThreateningDisease)
+          (increasesLikelihood
+            (attribute ?ORG ?COND)
+            (attribute ?ORG Fasciculation))))) Likely))
+
 (instance GaitAbnormality ClinicalFinding)
 (documentation GaitAbnormality EnglishWrittenLanguage "The &%ClinicalFinding
 of &%Walking that differs in manner from walking in an organism without the
@@ -28238,13 +28796,13 @@ is doing it.")
 (termFormat EnglishWrittenLanguage UrinaryRetention "urinary retention")
 (codeMapping ICD10CM "R33" UrinaryRetention)
 (diseaseSite UrinaryRetention Bladder)
-;; No &%diseaseObstruction fact is asserted of the &%Urethra, although an
-;; obstructed urethra is what the finding usually is.  The relation takes a
-;; &%BodyVessel and Anatomy.kif declares &%Urethra a &%BodyCavity and a
-;; &%BodyOrifice and not a vessel, which is hard to defend beside the
+;; The obstruction, which this term could not state until now.  The relation
+;; takes a &%BodyVessel and Anatomy.kif declared &%Urethra a &%BodyCavity and a
+;; &%BodyOrifice and not a vessel, which was hard to defend beside the
 ;; &%Trachea two files away, declared both an &%Airway and a &%BodyVessel.  The
-;; fact is left unstated rather than forced through a relation that would not
-;; carry it.
+;; urethra is now a &%BodyVessel, so the fact can be asserted rather than
+;; described.
+(diseaseObstruction UrinaryRetention Urethra)
 
 (instance Oliguria ClinicalFinding)
 (documentation Oliguria EnglishWrittenLanguage "The &%ClinicalFinding of
@@ -28453,6 +29011,30 @@ for the developmental kind.")
 (termFormat EnglishWrittenLanguage Dyslexia "dyslexia")
 (codeMapping ICD10CM "R480" Dyslexia)
 (diseaseSite Dyslexia Brain)
+
+;; Dyslexia is impaired ability to read, in the same shape: someone else can
+;; read and this person is unlikely to.  &%Reading is &%ContentDevelopment in
+;; Merge.kif, so no relation of this file can take it, and the axiom is what
+;; carries the term.
+(=>
+  (and
+    (attribute ?ORG Dyslexia)
+    (instance ?ORG Human))
+  (exists (?OTHER)
+    (and
+      (instance ?OTHER Human)
+      (not
+        (equal ?OTHER ?ORG))
+      (modalAttribute
+        (exists (?READING2)
+          (and
+            (instance ?READING2 Reading)
+            (agent ?READING2 ?OTHER))) Possibility)
+      (modalAttribute
+        (exists (?READING1)
+          (and
+            (instance ?READING1 Reading)
+            (agent ?READING1 ?ORG))) Unlikely))))
 
 (instance Agnosia ClinicalFinding)
 (documentation Agnosia EnglishWrittenLanguage "The &%ClinicalFinding of being
@@ -28752,6 +29334,42 @@ anything benign, and it points at a &%Lung or a &%Heart that has been short of
 (codeMapping ICD10CM "R683" DigitalClubbing)
 (diseaseSite DigitalClubbing Finger)
 
+;; "The oldest sign in medicine, described by Hippocrates."  &%Hippocrates is
+;; added to Medicine.kif for this sentence and is the first individual
+;; historical person in any validated constituent of this knowledge base.
+;;
+;; The superlative is a minimum and not a maximum, which is why, unlike the
+;; commonest-cause claims of chapter XVII, it needs no counting and can be
+;; proved from: no &%Stating that refers to a &%ClinicalFinding is earlier than
+;; this one.  The scope is the findings this ontology names, which is what
+;; &%ClinicalFinding quantifies over, and the claim should be read that way --
+;; an Egyptian papyrus describing a sign that has no term here does not bear
+;; on it.
+(instance HippocraticDescriptionOfClubbing Stating)
+(documentation HippocraticDescriptionOfClubbing EnglishWrittenLanguage "The
+&%Stating in which &%Hippocrates described the &%DigitalClubbing of ICD-10
+R68.3, which is the earliest description of any &%ClinicalFinding this ontology
+names.")
+(termFormat EnglishWrittenLanguage HippocraticDescriptionOfClubbing "Hippocrates on clubbing")
+(agent HippocraticDescriptionOfClubbing Hippocrates)
+(refers HippocraticDescriptionOfClubbing DigitalClubbing)
+
+(=>
+  (equal ?LIFE
+    (WhenFn Hippocrates))
+  (during
+    (WhenFn HippocraticDescriptionOfClubbing) ?LIFE))
+
+(=>
+  (and
+    (instance ?STATING Stating)
+    (instance ?FINDING ClinicalFinding)
+    (refers ?STATING ?FINDING))
+  (not
+    (earlier
+      (WhenFn ?STATING)
+      (WhenFn HippocraticDescriptionOfClubbing))))
+
 (=>
   (attribute ?ORG DigitalClubbing)
   (increasesLikelihood
@@ -28791,6 +29409,101 @@ the finding, which is the general rule for every laboratory finding in this
 block.")
 (termFormat EnglishWrittenLanguage ElevatedSedimentationRate "elevated erythrocyte sedimentation rate")
 (codeMapping ICD10CM "R700" ElevatedSedimentationRate)
+
+;; "&%RedBloodCells settle faster than they do in blood from an organism without
+;; the finding."  The definition of the finding, and it had no axiom because it
+;; is a rate and SUMO has no relation for one: there is no speed, no velocity
+;; and no rate of any kind in Merge.kif, only &%measure and &%duration.  So the
+;; comparison is written out rather than routed through a relation that would
+;; have to be invented for a claim made in one place.
+;;
+;; The rate is stated as equal times and unequal distances, which is the half of
+;; a rate that existing vocabulary can carry: both falls are observed over the
+;; same &%duration, and the cell in the blood of the organism with the finding
+;; travels further.  &%measure takes a &%Physical, and a &%Motion is one, so the
+;; extent of a movement is expressible even though its speed is not.  The
+;; &%TimeDuration is declared and bound with &%equal rather than written
+;; inline, because &%MeasureFn's range is &%PhysicalQuantity generally and the
+;; validator cannot tell that a measure in time units is a &%TimeDuration.  It
+;; is the shape letter XVI used for &%Newborn's twenty-eight days, and the same
+;; trap cost two errors here before it was applied.
+(=>
+  (and
+    (attribute ?SICK ElevatedSedimentationRate)
+    (instance ?SICK Organism)
+    (instance ?WELL Organism)
+    (not
+      (attribute ?WELL ElevatedSedimentationRate))
+    (instance ?BLOOD1 Blood)
+    (part ?BLOOD1 ?SICK)
+    (instance ?BLOOD2 Blood)
+    (part ?BLOOD2 ?WELL)
+    (measure ?BLOOD1
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (measure ?BLOOD2
+      (MeasureFn ?VOLUME ?VOLUMEUNIT))
+    (instance ?CELL1 RedBloodCell)
+    (part ?CELL1 ?BLOOD1)
+    (instance ?CELL2 RedBloodCell)
+    (part ?CELL2 ?BLOOD2)
+    (instance ?FALL1 Motion)
+    (patient ?FALL1 ?CELL1)
+    (direction ?FALL1 Lower)
+    (instance ?FALL2 Motion)
+    (patient ?FALL2 ?CELL2)
+    (direction ?FALL2 Lower)
+    (instance ?SPAN TimeDuration)
+    (equal ?SPAN
+      (MeasureFn ?TIME ?TIMEUNIT))
+    (duration
+      (WhenFn ?FALL1) ?SPAN)
+    (duration
+      (WhenFn ?FALL2) ?SPAN)
+    (measure ?FALL1
+      (MeasureFn ?DISTANCE1 ?LENGTHUNIT))
+    (measure ?FALL2
+      (MeasureFn ?DISTANCE2 ?LENGTHUNIT)))
+  (greaterThan ?DISTANCE1 ?DISTANCE2))
+
+;; "The least specific measurement in medicine."  Recorded as needing
+;; vocabulary for the operating characteristics of a diagnostic test, which
+;; SUMO had none of.  &%precision is now in Mid-level-ontology.kif as a
+;; refinement of &%approximateValue -- it states the range a value is known to
+;; lie within -- and specificity is what that range measures: a test is
+;; specific to the extent that its result pins the answer down, so the least
+;; specific test is the one whose range is widest.
+;;
+;; The comparison is over the results of diagnostic processes that found some
+;; other &%ClinicalFinding, and the bounds are required to be numbers because
+;; &%SubtractionFn is not extended to quantities, so an interval's width can be
+;; computed only where its ends are numeric.
+;;
+;; What this does NOT capture is the other sense of specific, the one about
+;; false positives.  That would need a notion of a test's result being wrong,
+;; and the difficulty of letter XVIII is that whether it was wrong is exactly
+;; what is unknown when the code is assigned.  The width of the range is the
+;; sense this file can state, and it is the sense the documentation means:
+;; what a raised rate detects is inflammation anywhere at all.
+(=>
+  (and
+    (instance ?RATETEST DiagnosticProcess)
+    (diagnosisFinding ?RATETEST ElevatedSedimentationRate)
+    (result ?RATETEST ?RATEVALUE)
+    (precision ?RATEVALUE ?RATELOW ?RATEHIGH)
+    (instance ?RATELOW RealNumber)
+    (instance ?RATEHIGH RealNumber)
+    (instance ?OTHERTEST DiagnosticProcess)
+    (instance ?OTHERFINDING ClinicalFinding)
+    (not
+      (equal ?OTHERFINDING ElevatedSedimentationRate))
+    (diagnosisFinding ?OTHERTEST ?OTHERFINDING)
+    (result ?OTHERTEST ?OTHERVALUE)
+    (precision ?OTHERVALUE ?OTHERLOW ?OTHERHIGH)
+    (instance ?OTHERLOW RealNumber)
+    (instance ?OTHERHIGH RealNumber))
+  (greaterThan
+    (SubtractionFn ?RATEHIGH ?RATELOW)
+    (SubtractionFn ?OTHERHIGH ?OTHERLOW)))
 
 (=>
   (and
@@ -28938,3 +29651,2727 @@ differs between people and rises with age.")
 ;; R99 is "ill-defined and unknown cause of mortality", which is the
 ;; classification saying in as many words that it has nothing to classify.  It
 ;; closes the letter and is the most honest category in ICD-10.
+
+;; ===========================================================================
+;; 181. ICD-10 chapter XVIII: the coding event itself
+;; ===========================================================================
+;;
+;; Section 168 argued that a letter R code records a state of knowledge rather
+;; than a state of a body, and section 180 said that the imaging findings of
+;; R90-R94 are properties of an artifact rather than of a patient.  Both
+;; arguments pointed at something the file had no term for: the act of
+;; choosing a code and writing it down.  &%InconclusiveDiagnosis names the
+;; encounter and &%diagnosisFinding what was seen in it, and neither says
+;; anything about what was then recorded.
+;;
+;; &%ICD10Coding is that act.  It is declared below both &%Deciding and
+;; &%Encoding, which is what it is: a selection among alternatives, and the
+;; production of a symbol that stands for the selection.  Once the act exists,
+;; the claim that made it necessary can be stated -- that the same lump in the
+;; same neck carries one code before a pathologist looks at it and another
+;; afterwards, with nothing about the neck having changed in between.
+;;
+;; Note what this does NOT model.  It says nothing about whether a code is
+;; correct, because correctness is a relation between what was recorded and
+;; what was the case, and the whole difficulty of letter R is that the second
+;; is not known at the time of the first.  The nearest the section gets is to
+;; say that a code matching the finding is the likely case and not the certain
+;; one, which is also what any coding audit finds.
+
+(subAttribute Pathologist MedicalDoctor)
+(documentation Pathologist EnglishWrittenLanguage "A &%MedicalDoctor who
+examines &%Tissue and &%BodySubstance in order to establish what a condition
+is.  SUMO had &%Pulmonologist below &%MedicalDoctor and no pathologist, which
+left this file unable to name the one doctor its own documentation keeps
+appealing to: the pathologist is who turns the &%SubcutaneousMass of R22 into
+a &%Neoplasm of chapter II, and the only person in the account who settles
+anything.")
+(termFormat EnglishWrittenLanguage Pathologist "pathologist")
+
+(=>
+  (and
+    (instance ?DOC Human)
+    (attribute ?DOC Pathologist))
+  (hasPurpose ?DOC
+    (exists (?EXAM)
+      (and
+        (instance ?EXAM DiagnosticProcess)
+        (agent ?EXAM ?DOC)))))
+
+(subclass ICD10Coding Deciding)
+(subclass ICD10Coding Encoding)
+(documentation ICD10Coding EnglishWrittenLanguage "The act of choosing an
+ICD-10 code for a condition and recording it, as a &%Deciding whose outcome is
+an &%Encoding.  Both parents are needed and neither is enough: a coding is a
+selection among alternatives, which is the deciding, and it produces a
+&%SymbolicString that stands for the selection, which is the encoding.
+
+It is the thing letter R is really about.  A code in ICD-10 chapter XVIII
+records what was known at the moment of the coding and nothing about the
+patient that was not known then, which is why the same finding takes different
+codes on different days and why the classification needs residual categories
+at all.")
+(termFormat EnglishWrittenLanguage ICD10Coding "ICD-10 coding")
+(termFormat EnglishWrittenLanguage ICD10Coding "coding")
+
+(instance codingSubject BinaryPredicate)
+(domain codingSubject 1 ICD10Coding)
+(domain codingSubject 2 Organism)
+(documentation codingSubject EnglishWrittenLanguage "(&%codingSubject ?CODING
+?ORGANISM) means that the &%ICD10Coding ?CODING was carried out about
+?ORGANISM.")
+(format EnglishWrittenLanguage codingSubject "%1 is %n a coding about %2")
+(termFormat EnglishWrittenLanguage codingSubject "coding subject")
+
+(instance codingFinding BinaryPredicate)
+(domain codingFinding 1 ICD10Coding)
+(domain codingFinding 2 DiseaseOrSyndrome)
+(documentation codingFinding EnglishWrittenLanguage "(&%codingFinding ?CODING
+?CONDITION) means that the &%ICD10Coding ?CODING was carried out about
+?CONDITION, the condition or &%ClinicalFinding the coder was coding for.")
+(format EnglishWrittenLanguage codingFinding "%1 is %n a coding for %2")
+(termFormat EnglishWrittenLanguage codingFinding "coding finding")
+
+(instance codingCode BinaryPredicate)
+(domain codingCode 1 ICD10Coding)
+(domain codingCode 2 SymbolicString)
+(documentation codingCode EnglishWrittenLanguage "(&%codingCode ?CODING ?CODE)
+means that ?CODE is the string the &%ICD10Coding ?CODING chose.  It is a
+&%SymbolicString and not a term of this ontology, which is the point: a code is
+what was written, and what it was written about is &%codingFinding.")
+(format EnglishWrittenLanguage codingCode "%2 is %n the code chosen by %1")
+(termFormat EnglishWrittenLanguage codingCode "coding code")
+
+(instance codingRecord BinaryPredicate)
+(domain codingRecord 1 ICD10Coding)
+(domain codingRecord 2 Document)
+(documentation codingRecord EnglishWrittenLanguage "(&%codingRecord ?CODING
+?DOCUMENT) means that the &%ICD10Coding ?CODING wrote its code into
+?DOCUMENT.")
+(format EnglishWrittenLanguage codingRecord "%1 wrote %n into %2")
+(termFormat EnglishWrittenLanguage codingRecord "coding record")
+
+;; The subject of a coding bears the condition coded for.  This is the one
+;; thing a coding does assert about the patient, and it is weaker than it
+;; looks: the condition may be a &%ClinicalFinding, which entails nothing about
+;; what lies behind it.
+(=>
+  (and
+    (codingSubject ?CODING ?PATIENT)
+    (codingFinding ?CODING ?CONDITION))
+  (attribute ?PATIENT ?CONDITION))
+
+;; What a coding produces ends up in the document it was written into.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingCode ?CODING ?CODE)
+    (codingRecord ?CODING ?DOCUMENT))
+  (part ?CODE ?DOCUMENT))
+
+;; And the code it chose is likely, not certainly, the one this ontology maps
+;; to the condition it was coding for.  Stated as a modal because miscoding is
+;; ordinary, and because a coder may have had less information than the
+;; ontology does.
+(=>
+  (and
+    (codingCode ?CODING ?CODE)
+    (codingFinding ?CODING ?CONDITION))
+  (modalAttribute
+    (codeMapping ICD10CM ?CODE ?CONDITION) Likely))
+
+;; "A lump coded R22.1 on Monday is coded C77.0 if Tuesday's pathologist finds
+;; a neoplasm in it."  The sentence that this whole section was built to state.
+;; It says that the code can differ between two codings of the same patient for
+;; the same finding, and the antecedent names the only thing that changed: a
+;; pathologist came to know there was a &%Neoplasm.  Nothing in the antecedent
+;; says anything about the neck.
+;; The first coding's own code is a premise rather than part of the
+;; conclusion.  That is better logic -- the code being compared against has to
+;; be given before a different one can be said to be likely -- and it is also
+;; what makes the claim provable: asked with the code inside the existential,
+;; the prover has to invent one and gives up.
+(=>
+  (and
+    (instance ?CODING1 ICD10Coding)
+    (codingSubject ?CODING1 ?PATIENT)
+    (codingFinding ?CODING1 SubcutaneousMass)
+    (codingCode ?CODING1 ?CODE1)
+    (instance ?PATHOLOGIST Human)
+    (attribute ?PATHOLOGIST Pathologist)
+    (instance ?GROWTH Neoplasm)
+    (part ?GROWTH ?PATIENT)
+    (knows ?PATHOLOGIST
+      (and
+        (instance ?GROWTH Neoplasm)
+        (part ?GROWTH ?PATIENT))))
+  (modalAttribute
+    (exists (?CODING2 ?CODE2)
+      (and
+        (instance ?CODING2 ICD10Coding)
+        (codingSubject ?CODING2 ?PATIENT)
+        (codingFinding ?CODING2 SubcutaneousMass)
+        (codingCode ?CODING2 ?CODE2)
+        (not
+          (equal ?CODE1 ?CODE2)))) Likely))
+
+;; "Most of those who have it are never diagnosed," of &%KlinefelterSyndrome in
+;; section 167.  An epistemic claim about the profession rather than about the
+;; body, and it is stated where the vocabulary for it now is: it is &%Likely,
+;; of any given man with the condition, that no &%MedicalDoctor knows he has
+;; it.  The condition is compatible with an ordinary life, which is the reason,
+;; and it is why ICD-10 gives the sex chromosomes categories of their own at
+;; Q96 to Q98 rather than filing them with the trisomies.
+(=>
+  (and
+    (instance ?ORG Human)
+    (attribute ?ORG KlinefelterSyndrome))
+  (modalAttribute
+    (not
+      (exists (?DOC)
+        (and
+          (instance ?DOC Human)
+          (attribute ?DOC MedicalDoctor)
+          (knows ?DOC
+            (attribute ?ORG KlinefelterSyndrome))))) Likely))
+
+;; ===========================================================================
+;; 182. ICD-10 chapter XVIII: the findings that must be chased
+;; ===========================================================================
+;;
+;; Six documentation strings in this file say of a finding that it is "pursued
+;; rather than watched", "chased hard", or "pursued when it lasts", and none of
+;; them stood behind anything.  The maintainer's reading of the phrase is what
+;; makes it formalizable: a physician is obligated to carry out further
+;; diagnostic work on someone who bears such a finding.  That is a deontic
+;; claim, and SUMO has &%Obligation as a &%DeonticAttribute, so &%modalAttribute
+;; states it in the same way &%Likely stated the claims of sections 177 and 181.
+;;
+;; It is a class and not a relation.  A one-place property of a finding cannot
+;; be a predicate here -- SUMO has no UnaryPredicate at all, which letter XV
+;; established -- so the idiomatic form is a &%subclass whose single axiom
+;; carries every member.  Five of this letter's findings are members, and the
+;; saving is the point: one rule instead of five, and the next letter that
+;; names a finding worth chasing adds a line.
+;;
+;; Note which doctor the axiom obliges: any, by an existential, rather than one
+;; who already knows of the finding.  Making the obligation conditional on
+;; &%knows was tried and dropped for two reasons.  It is wrong in substance --
+;; the obligation is what makes a physician look, so it cannot presuppose that
+;; one has looked -- and it is the construction MDC436 showed these backends
+;; cannot match, a &%knows premise with variables inside it.  Stated as below,
+;; the antecedent is first order and the claim is provable.
+
+(subclass PursuedFinding ClinicalFinding)
+(documentation PursuedFinding EnglishWrittenLanguage "A &%ClinicalFinding that
+obliges further investigation rather than observation.  The distinction is
+real and is made at every consultation: most findings are watched, because the
+conditions behind them are either harmless or would declare themselves, and a
+few must be chased, because the condition behind them is grave and silent and
+this is the only sign of it.
+
+&%Hemoptysis is the clearest member.  Coughing blood is coded in this letter
+only when the &%LungCancer of chapter II and the &%Tuberculosis of chapter I
+have been looked for and not found -- and the looking is not optional.")
+(termFormat EnglishWrittenLanguage PursuedFinding "finding that must be pursued")
+
+(=>
+  (and
+    (instance ?FINDING PursuedFinding)
+    (instance ?PATIENT Organism)
+    (attribute ?PATIENT ?FINDING))
+  (modalAttribute
+    (exists (?EXAM ?DOCTOR)
+      (and
+        (instance ?DOCTOR Human)
+        (attribute ?DOCTOR MedicalDoctor)
+        (instance ?EXAM DiagnosticProcess)
+        (agent ?EXAM ?DOCTOR)
+        (experiencer ?EXAM ?PATIENT))) Obligation))
+
+;; The five members, each with the sentence that put it here.
+;; &%Hemoptysis: "a finding that is chased hard, because the conditions that
+;; produce it include the &%LungCancer of chapter II and the &%Tuberculosis of
+;; chapter I."
+(instance Hemoptysis PursuedFinding)
+
+;; &%Dysphagia: "a finding that is pursued rather than watched, because an
+;; &%Esophagus that has narrowed around a growth presents this way and little
+;; else."
+(instance Dysphagia PursuedFinding)
+
+;; &%Dysphonia: "pursued when it lasts, because a growth on a vocal fold
+;; announces itself this way and in no other."
+(instance Dysphonia PursuedFinding)
+
+;; &%SubcutaneousMass: the lump of R22, which is the same object as a
+;; &%Neoplasm until a &%Pathologist says otherwise.  The pursuit is the biopsy,
+;; and section 181 is the account of what it changes.
+(instance SubcutaneousMass PursuedFinding)
+
+;; &%DigitalClubbing: "almost never anything benign, and it points at a &%Lung
+;; or a &%Heart that has been short of &%Oxygen for years."  It is the one
+;; member whose sentence gives the reason as a near-certainty rather than as a
+;; possibility, which is why it is chased although it is painless and slow.
+(instance DigitalClubbing PursuedFinding)
+
+;; &%Fasciculation is NOT a member, and the pair with &%DigitalClubbing is the
+;; contrast worth keeping.  Both are twitches of the periphery that a patient
+;; notices and neither hurts; section 177 says the first is likely harmless and
+;; this section says the second almost never is.  The two sit on opposite sides
+;; of the only distinction this class draws.
+
+;; ===========================================================================
+;; 183. ICD-10 chapter XXI, factors influencing health status: what the letter is
+;; ===========================================================================
+;;
+;; Letter R is the chapter for codes assigned when no diagnosis could be made.
+;; Letter Z is the chapter for codes assigned when a diagnosis was not what the
+;; encounter was about.  The two are the classification's two admissions that a
+;; code need not name a disease, and they are the last two letters of it that
+;; this ontology can read the way it has read the other nineteen.
+;;
+;; Ninety categories over 1,861 codes, and they divide into four kinds that have
+;; almost nothing to do with one another:
+;;
+;;   1. ENCOUNTERS, about forty-five categories, half the letter.  Z00 is an
+;;      examination with no complaint, Z11 to Z13 are screenings, Z23 an
+;;      immunization, Z40 to Z53 are surgery, aftercare and the fitting of
+;;      devices.  The code names the PURPOSE OF A VISIT.  What it describes is a
+;;      &%Process, and the patient appears in it as the one it is done to.
+;;
+;;   2. STATUSES, about thirty.  A carrier state at Z14, a drug resistance at
+;;      Z16, a pregnancy at Z33, a blood type at Z67, a transplanted organ at
+;;      Z94, an absent limb at Z89.  These are attributes of the organism and
+;;      none of them is a disease; they are recorded because they bear on what
+;;      should be done next.
+;;
+;;   3. HISTORIES, nine categories.  Z85 to Z87 are what this patient had and no
+;;      longer has; Z80 to Z84 are what a relative had.  These are claims about
+;;      another time, or about another person.
+;;
+;;   4. CIRCUMSTANCES, about sixteen.  Z55 education, Z56 employment, Z59
+;;      housing, Z62 upbringing, Z72 lifestyle.  Not about the body at all.
+;;
+;; THE SHAPE OF THE WORK.  Letter Q was a cross-product: seven ways of building
+;; a structure wrongly, applied to one body part after another.  Letter Z is the
+;; same idea one level up, and on a larger scale -- about ten relations applied
+;; to THE OTHER TWENTY-ONE CHAPTERS.  Z11 to Z13 are thirty subcategories of
+;; screening that differ only in what is being screened for; Z85 to Z87 are
+;; thirty of personal history differing only in the body system; Z80 to Z84
+;; twenty-five of family history the same way; Z79 eight of long-term drug
+;; therapy differing only in the drug.  So the leverage is entirely in the
+;; relations, and the categories beneath them need no terms of their own: they
+;; are one relation with its second argument varied.
+;;
+;; That is why this letter adds three classes and ten relations and very few
+;; conditions.  It is the inverse of letter R, which added seventy-seven terms
+;; and two relations.
+;;
+;; WHAT IS REUSED RATHER THAN BUILT.  &%MedicalService in Hotel.kif is already
+;; the encounter -- "a &%ServiceProcess involving some &%DiagnosticProcess or
+;; &%TherapeuticProcess administered by a &%MedicalDoctor" -- so no term for a
+;; visit is added.  &%hasPurpose carries what the visit was for.  SUMO's kinship
+;; relations, &%relative, &%parent, &%sibling and &%ancestor, carry the family
+;; histories without alteration.  &%Dialysis, &%OrganTransplant,
+;; &%JointProsthesis, &%ContraceptiveDevice, &%Amputating and the four
+;; &%BloodTypeA to &%BloodTypeO classes were all already here, none of them
+;; written for a coding scheme.
+
+(subclass HealthStatus BiologicalAttribute)
+(documentation HealthStatus EnglishWrittenLanguage "An &%Attribute of an
+&%Organism that is recorded because it bears on the organism's care, and that is
+not itself a disease.  A blood type, a pregnancy, a transplanted kidney, an
+absent limb and a resistance to an antibiotic are all health statuses.
+
+It is the companion of letter XVIII's &%ClinicalFinding and the contrast between
+them is the point of both.  A finding is a pathological attribute whose cause has
+not been established, and it is declared below &%DiseaseOrSyndrome because that
+class is SUMO's class of pathological attributes generally.  A status is not
+pathological at all, so it is declared beside that class and not inside it: the
+relations of this file that take a &%DiseaseOrSyndrome first -- &%diseaseSite,
+&%diseaseProcess and the rest -- are exactly the relations a status has no use
+for.")
+(termFormat EnglishWrittenLanguage HealthStatus "health status")
+
+;; A status is not a disease, which is the whole of what the class asserts and
+;; the reason it is not declared inside &%DiseaseOrSyndrome.
+(=>
+  (instance ?STATUS HealthStatus)
+  (not
+    (instance ?STATUS DiseaseOrSyndrome)))
+
+(subclass Screening DiagnosticProcess)
+(documentation Screening EnglishWrittenLanguage "A &%DiagnosticProcess carried
+out on someone who has no sign of the condition being looked for.  That is what
+separates it from an investigation, and it is a distinction about the patient
+rather than about the test: the same mammogram is a screening in a woman who
+noticed nothing and an investigation in a woman who felt a lump.
+
+ICD-10 gives screening thirty subcategories across Z11, Z12 and Z13, and they
+differ only in what is being screened for, which is why none of them earns a
+term and all of them are &%screeningFor with its second argument varied.")
+(termFormat EnglishWrittenLanguage Screening "screening")
+
+(subclass Immunizing TherapeuticProcess)
+(documentation Immunizing EnglishWrittenLanguage "The &%TherapeuticProcess of
+putting a &%Vaccine into an &%Organism so that a later infection becomes less
+likely, ICD-10 Z23.  It is the one therapeutic encounter in this letter whose
+whole purpose is that something should NOT happen, which is why it is coded
+here among the factors influencing health status rather than as a treatment of
+anything.")
+(termFormat EnglishWrittenLanguage Immunizing "immunization")
+(codeMapping ICD10CM "Z23" Immunizing)
+
+(=>
+  (and
+    (instance ?SHOT Immunizing)
+    (experiencer ?SHOT ?ORG))
+  (exists (?VACCINE)
+    (and
+      (instance ?VACCINE Vaccine)
+      (instrument ?SHOT ?VACCINE))))
+
+;; What an immunization is for, stated as what it makes less likely.  The
+;; condition is existentially quantified because a vaccine is against something,
+;; and which something is the content of the particular vaccine rather than of
+;; the process class.
+(=>
+  (and
+    (instance ?SHOT Immunizing)
+    (experiencer ?SHOT ?ORG)
+    (instance ?ORG Organism))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE InfectiousDisease)
+      (decreasesLikelihood
+        (experiencer ?SHOT ?ORG)
+        (attribute ?ORG ?DISEASE)))))
+
+;; ===========================================================================
+;; 184. ICD-10 chapter XXI: the ten relations the letter is made of
+;; ===========================================================================
+;;
+;; Each of these carries a block of categories whose subdivisions differ only in
+;; the relation's second argument.  Between them they are most of the letter.
+
+(instance screeningFor BinaryPredicate)
+(domain screeningFor 1 DiagnosticProcess)
+(domain screeningFor 2 DiseaseOrSyndrome)
+(documentation screeningFor EnglishWrittenLanguage "(&%screeningFor ?PROCESS
+?CONDITION) means that the &%DiagnosticProcess ?PROCESS was carried out to find
+out whether its subject has ?CONDITION.  It carries the thirty subcategories of
+Z11, Z12 and Z13.")
+(format EnglishWrittenLanguage screeningFor "%1 is %n a screening for %2")
+(termFormat EnglishWrittenLanguage screeningFor "screening for")
+
+;; What makes a screening a screening: the patient has no finding that points at
+;; the condition.  This is the one axiom in the letter that depends on letter
+;; XVIII, and it is why the two chapters belong together -- without
+;; &%ClinicalFinding there is no way to say that nothing prompted the test.
+(=>
+  (and
+    (instance ?SCREEN Screening)
+    (screeningFor ?SCREEN ?CONDITION)
+    (experiencer ?SCREEN ?PATIENT))
+  (not
+    (exists (?FINDING)
+      (and
+        (instance ?FINDING ClinicalFinding)
+        (attribute ?PATIENT ?FINDING)
+        (increasesLikelihood
+          (attribute ?PATIENT ?FINDING)
+          (attribute ?PATIENT ?CONDITION))))))
+
+(instance priorCondition BinaryPredicate)
+(domain priorCondition 1 Organism)
+(domain priorCondition 2 DiseaseOrSyndrome)
+(documentation priorCondition EnglishWrittenLanguage "(&%priorCondition
+?ORGANISM ?CONDITION) means that ?ORGANISM bore ?CONDITION at an earlier time
+and does not bear it now.  It is ICD-10's personal history, Z85 to Z87 and Z92,
+thirty subcategories differing only in the body system of the condition.
+
+The second clause is what the code means and is easy to miss: a personal history
+of a malignant neoplasm is recorded precisely because the neoplasm is gone, and
+a patient who still has one is coded in chapter II instead.")
+(format EnglishWrittenLanguage priorCondition "%1 has %n a history of %2")
+(termFormat EnglishWrittenLanguage priorCondition "prior condition")
+
+(=>
+  (priorCondition ?ORGANISM ?CONDITION)
+  (exists (?THEN ?NOW)
+    (and
+      (earlier ?THEN ?NOW)
+      (holdsDuring ?THEN
+        (attribute ?ORGANISM ?CONDITION))
+      (holdsDuring ?NOW
+        (not
+          (attribute ?ORGANISM ?CONDITION))))))
+
+(instance familyHistory BinaryPredicate)
+(domain familyHistory 1 Organism)
+(domain familyHistory 2 DiseaseOrSyndrome)
+(documentation familyHistory EnglishWrittenLanguage "(&%familyHistory ?ORGANISM
+?CONDITION) means that a &%relative of ?ORGANISM bore ?CONDITION at some time.
+It is Z80 to Z84, twenty-five subcategories differing only in the body system.
+
+Unlike &%priorCondition it does NOT require that the relative has recovered, and
+unlike the rest of this letter's relations it is fully derived: SUMO's kinship
+vocabulary already says everything it needs, and both directions of the
+definition are stated below.  It exists because the coder wants one fact where
+the ontology has two.")
+(format EnglishWrittenLanguage familyHistory "%1 has %n a family history of %2")
+(termFormat EnglishWrittenLanguage familyHistory "family history")
+
+(=>
+  (and
+    (relative ?ORGANISM ?RELATIVE)
+    (holdsDuring ?TIME
+      (attribute ?RELATIVE ?CONDITION))
+    (instance ?CONDITION DiseaseOrSyndrome))
+  (familyHistory ?ORGANISM ?CONDITION))
+
+(=>
+  (familyHistory ?ORGANISM ?CONDITION)
+  (exists (?RELATIVE ?TIME)
+    (and
+      (relative ?ORGANISM ?RELATIVE)
+      (holdsDuring ?TIME
+        (attribute ?RELATIVE ?CONDITION)))))
+
+(instance geneticCarrier BinaryPredicate)
+(domain geneticCarrier 1 Organism)
+(domain geneticCarrier 2 DiseaseOrSyndrome)
+(documentation geneticCarrier EnglishWrittenLanguage "(&%geneticCarrier
+?ORGANISM ?CONDITION) means that ?ORGANISM carries the gene for ?CONDITION and
+does not have it, ICD-10 Z14.  The second half is the whole content of the word
+carrier, and the reason the category exists: the person is well and their
+children may not be.
+
+The gene itself is named by the &%diseaseGene written for chapter XVII, so this
+relation does not repeat it.  Note that SUMO's existing &%biologicalAgentCarrier
+is a different idea entirely -- it relates a &%subclass of &%Organism to a
+&%subclass of &%BiologicalAgent, as the rat is a carrier of plague -- and is no
+use for a person.")
+(format EnglishWrittenLanguage geneticCarrier "%1 is %n a carrier of %2")
+(termFormat EnglishWrittenLanguage geneticCarrier "genetic carrier")
+
+(=>
+  (geneticCarrier ?ORGANISM ?CONDITION)
+  (not
+    (attribute ?ORGANISM ?CONDITION)))
+
+(=>
+  (and
+    (geneticCarrier ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism)
+    (instance ?CHILD Organism)
+    (parent ?CHILD ?ORGANISM))
+  (increasesLikelihood
+    (geneticCarrier ?ORGANISM ?CONDITION)
+    (attribute ?CHILD ?CONDITION)))
+
+(instance geneticSusceptibility BinaryPredicate)
+(domain geneticSusceptibility 1 Organism)
+(domain geneticSusceptibility 2 DiseaseOrSyndrome)
+(documentation geneticSusceptibility EnglishWrittenLanguage "(&%geneticSusceptibility
+?ORGANISM ?CONDITION) means that something in ?ORGANISM's genes makes
+?CONDITION more likely, ICD-10 Z15.  It is the weaker neighbour of
+&%geneticCarrier: a carrier has the gene for a condition and will not get it,
+and a susceptible person has a gene that raises the chance of one.")
+(format EnglishWrittenLanguage geneticSusceptibility "%1 is %n genetically susceptible to %2")
+(termFormat EnglishWrittenLanguage geneticSusceptibility "genetic susceptibility")
+
+(=>
+  (and
+    (geneticSusceptibility ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (geneticSusceptibility ?ORGANISM ?CONDITION)
+    (attribute ?ORGANISM ?CONDITION)))
+
+(instance drugResistance BinaryPredicate)
+(domain drugResistance 1 Organism)
+(domainSubclass drugResistance 2 BiologicallyActiveSubstance)
+(documentation drugResistance EnglishWrittenLanguage "(&%drugResistance
+?ORGANISM ?DRUG) means that ?ORGANISM bears an infection that ?DRUG will not
+clear, ICD-10 Z16.
+
+The code is assigned to the patient and the resistance belongs to the bacterium,
+which is the oddity of the category and is why it may be coded only alongside an
+infection -- the axiom below requires one.  ICD-10 subdivides it by drug class
+and nothing else.")
+(format EnglishWrittenLanguage drugResistance "%1 is %n resistant to %2")
+(termFormat EnglishWrittenLanguage drugResistance "drug resistance")
+
+(=>
+  (drugResistance ?ORGANISM ?DRUG)
+  (exists (?INFECTION)
+    (and
+      (instance ?INFECTION InfectiousDisease)
+      (attribute ?ORGANISM ?INFECTION))))
+
+(=>
+  (and
+    (drugResistance ?ORGANISM ?DRUG)
+    (instance ?INFECTION InfectiousDisease)
+    (attribute ?ORGANISM ?INFECTION)
+    (instance ?DOSE ?DRUG)
+    (instance ?TREATMENT TherapeuticProcess)
+    (experiencer ?TREATMENT ?ORGANISM)
+    (instrument ?TREATMENT ?DOSE))
+  (not
+    (decreasesLikelihood
+      (instrument ?TREATMENT ?DOSE)
+      (attribute ?ORGANISM ?INFECTION))))
+
+(instance longTermTherapy BinaryPredicate)
+(domain longTermTherapy 1 Organism)
+(domainSubclass longTermTherapy 2 BiologicallyActiveSubstance)
+(documentation longTermTherapy EnglishWrittenLanguage "(&%longTermTherapy
+?ORGANISM ?DRUG) means that ?ORGANISM is being given ?DRUG over a long period,
+ICD-10 Z79.  The eight subcategories are eight classes of drug and nothing else.
+
+It is a status and not a treatment, which is the distinction the category turns
+on: what is recorded is not that someone was treated but that they are currently
+on something, because it changes what else may be given to them.")
+(format EnglishWrittenLanguage longTermTherapy "%1 is %n on long term %2")
+(termFormat EnglishWrittenLanguage longTermTherapy "long term therapy")
+
+(=>
+  (longTermTherapy ?ORGANISM ?DRUG)
+  (exists (?GIVING ?DOSE)
+    (and
+      (instance ?GIVING TherapeuticProcess)
+      (experiencer ?GIVING ?ORGANISM)
+      (instance ?DOSE ?DRUG)
+      (instrument ?GIVING ?DOSE))))
+
+(instance acquiredAbsence BinaryPredicate)
+(domain acquiredAbsence 1 Organism)
+(domainSubclass acquiredAbsence 2 AnatomicalStructure)
+(documentation acquiredAbsence EnglishWrittenLanguage "(&%acquiredAbsence
+?ORGANISM ?STRUCTURE) means that ?ORGANISM has no ?STRUCTURE now and had one
+earlier, ICD-10 Z89 for a limb and Z90 for an organ.
+
+It is the exact counterpart of the &%diseaseAgenesis written for chapter XVII,
+and the difference between them is the whole reason both exist: agenesis says
+the part was never built, and this says it was built and then lost.  A patient
+missing a leg is coded Q72 if they were born that way and Z89 if it was taken
+off, and nothing about the leg distinguishes the two.")
+(format EnglishWrittenLanguage acquiredAbsence "%1 has %n lost %2")
+(termFormat EnglishWrittenLanguage acquiredAbsence "acquired absence")
+
+(=>
+  (acquiredAbsence ?ORGANISM ?STRUCTURE)
+  (and
+    (not
+      (exists (?PART)
+        (and
+          (instance ?PART ?STRUCTURE)
+          (part ?PART ?ORGANISM))))
+    (exists (?THEN ?NOW ?FORMERPART)
+      (and
+        (earlier ?THEN ?NOW)
+        (holdsDuring ?THEN
+          (and
+            (instance ?FORMERPART ?STRUCTURE)
+            (part ?FORMERPART ?ORGANISM)))))))
+
+(instance devicePresent BinaryPredicate)
+(domain devicePresent 1 Organism)
+(domainSubclass devicePresent 2 Device)
+(documentation devicePresent EnglishWrittenLanguage "(&%devicePresent ?ORGANISM
+?DEVICE) means that a ?DEVICE is in or on ?ORGANISM, ICD-10 Z95 to Z97 for an
+implant and Z99 for a machine depended on.
+
+What makes these codes worth assigning is that the device outlives the encounter
+that put it there: Z95 records a pacemaker in someone attending for anything at
+all, because the next clinician needs to know before they order a scan.")
+(format EnglishWrittenLanguage devicePresent "%1 has %n %2 fitted")
+(termFormat EnglishWrittenLanguage devicePresent "device present")
+
+(=>
+  (devicePresent ?ORGANISM ?DEVICE)
+  (exists (?D)
+    (and
+      (instance ?D ?DEVICE)
+      (located ?D ?ORGANISM))))
+
+(instance exposureContact BinaryPredicate)
+(domain exposureContact 1 Organism)
+(domain exposureContact 2 DiseaseOrSyndrome)
+(documentation exposureContact EnglishWrittenLanguage "(&%exposureContact
+?ORGANISM ?CONDITION) means that ?ORGANISM has been in contact with something
+carrying ?CONDITION, ICD-10 Z20.  The patient does not have the condition and may
+be about to, which is why the category exists and why it is the commonest code
+in a public health emergency.")
+(format EnglishWrittenLanguage exposureContact "%1 has %n been exposed to %2")
+(termFormat EnglishWrittenLanguage exposureContact "exposure contact")
+
+(=>
+  (and
+    (exposureContact ?ORGANISM ?CONDITION)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (exposureContact ?ORGANISM ?CONDITION)
+    (attribute ?ORGANISM ?CONDITION)))
+
+;; ===========================================================================
+;; 185. ICD-10 chapter XXI, Z00-Z13: the examinations and the screenings
+;; ===========================================================================
+;;
+;; Thirteen categories and not one new term.  Z00 to Z09 are examinations and
+;; observations, which are &%DiagnosticProcesses with nothing found; Z11 to Z13
+;; are screenings, which are &%Screenings with &%screeningFor naming the target.
+;; The thirty subcategories of the latter differ only in that target, so the
+;; codes map to the class and the target is a separate fact.
+;;
+;; Z03 deserves reading: "encounter for medical observation for suspected
+;; diseases and conditions RULED OUT".  It is the only place in ICD-10 where the
+;; code records that an investigation was conclusive and the answer was no, and
+;; it is the exact complement of letter XVIII's &%InconclusiveDiagnosis, which
+;; records that it was inconclusive.  Between them the two chapters cover the
+;; three possible outcomes of looking: found, not found, and still looking.
+
+(codeMapping ICD10CM "Z00" Screening)
+(codeMapping ICD10CM "Z11" Screening)
+(codeMapping ICD10CM "Z12" Screening)
+(codeMapping ICD10CM "Z13" Screening)
+
+(subclass ConclusiveExclusion DiagnosticProcess)
+(documentation ConclusiveExclusion EnglishWrittenLanguage "A
+&%DiagnosticProcess that was looking for a particular condition, and
+established that the patient does not have it, ICD-10 Z03.
+
+It is the complement of letter XVIII's &%InconclusiveDiagnosis.  That class is
+for an investigation that settled nothing; this is for one that settled the
+question in the negative, which is a different and much happier thing, and the
+classification gives it a category because the encounter still happened and
+still has to be paid for.")
+(termFormat EnglishWrittenLanguage ConclusiveExclusion "conclusive exclusion")
+(termFormat EnglishWrittenLanguage ConclusiveExclusion "ruled out")
+(codeMapping ICD10CM "Z03" ConclusiveExclusion)
+
+(=>
+  (and
+    (instance ?RULEOUT ConclusiveExclusion)
+    (screeningFor ?RULEOUT ?CONDITION)
+    (experiencer ?RULEOUT ?PATIENT))
+  (not
+    (attribute ?PATIENT ?CONDITION)))
+
+;; And the physician knows it, which is what makes the exclusion conclusive
+;; rather than merely true.  Compare &%InconclusiveDiagnosis, whose axiom is
+;; this one negated.
+(=>
+  (and
+    (instance ?RULEOUT ConclusiveExclusion)
+    (screeningFor ?RULEOUT ?CONDITION)
+    (experiencer ?RULEOUT ?PATIENT)
+    (agent ?RULEOUT ?DOCTOR))
+  (knows ?DOCTOR
+    (not
+      (attribute ?PATIENT ?CONDITION))))
+
+;; ===========================================================================
+;; 186. ICD-10 chapter XXI, Z14-Z22: the gene, the germ and the drug
+;; ===========================================================================
+;;
+;; Nine categories, eight of which are one of this letter's relations applied to
+;; a condition from another chapter.  Z14 is &%geneticCarrier, Z15
+;; &%geneticSusceptibility, Z16 &%drugResistance, Z20 &%exposureContact, Z22 a
+;; carrier state.  The two worked examples below are the ones ICD-10 names at
+;; the fourth character, and they are named here because the genes are famous
+;; rather than because the relation needs them.
+
+(codeMapping ICD10CM "Z14" geneticCarrier)
+(codeMapping ICD10CM "Z15" geneticSusceptibility)
+(codeMapping ICD10CM "Z16" drugResistance)
+(codeMapping ICD10CM "Z20" exposureContact)
+
+(instance AsymptomaticHIVInfection HealthStatus)
+(documentation AsymptomaticHIVInfection EnglishWrittenLanguage "The status of
+carrying the &%HIVVirus with no illness from it, ICD-10 Z21.  It is the
+clearest member of &%HealthStatus in the letter and shows what the class is for:
+the virus is present and doing nothing, so there is no condition to code, and
+the fact still has to be recorded because it governs everything that follows.
+
+ICD-10 is careful to separate it from B20, which is the disease.  The boundary
+between the two codes is not a fact about the virus but about whether the immune
+system has yet given way, and a patient crosses it in one direction only.")
+(termFormat EnglishWrittenLanguage AsymptomaticHIVInfection "asymptomatic HIV infection")
+(codeMapping ICD10CM "Z21" AsymptomaticHIVInfection)
+
+(=>
+  (and
+    (attribute ?ORGANISM AsymptomaticHIVInfection)
+    (instance ?ORGANISM Organism))
+  (exists (?VIRUS)
+    (and
+      (instance ?VIRUS HIVVirus)
+      (located ?VIRUS ?ORGANISM))))
+
+;; The asymptomatic half, stated as what letter XVIII gave the vocabulary for:
+;; there is no finding of it.
+(=>
+  (and
+    (attribute ?ORGANISM AsymptomaticHIVInfection)
+    (instance ?FINDING ClinicalFinding))
+  (not
+    (increasesLikelihood
+      (attribute ?ORGANISM AsymptomaticHIVInfection)
+      (attribute ?ORGANISM ?FINDING))))
+
+(instance InfectiousDiseaseCarrier HealthStatus)
+(documentation InfectiousDiseaseCarrier EnglishWrittenLanguage "The status of
+harboring an infectious organism and being well, ICD-10 Z22.  It differs from
+the &%geneticCarrier of Z14 in what is carried -- a germ rather than a gene --
+and agrees with it in the part that matters: the carrier is not ill and other
+people are at risk from them.
+
+SUMO's existing &%biologicalAgentCarrier is about a &%subclass of &%Organism and
+so says that a species carries an agent, which is the epidemiology of a
+reservoir and not the status of a patient.")
+(termFormat EnglishWrittenLanguage InfectiousDiseaseCarrier "carrier of infectious disease")
+(codeMapping ICD10CM "Z22" InfectiousDiseaseCarrier)
+
+(=>
+  (and
+    (attribute ?CARRIER InfectiousDiseaseCarrier)
+    (instance ?CARRIER Organism)
+    (instance ?OTHER Organism)
+    (not
+      (equal ?OTHER ?CARRIER)))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE InfectiousDisease)
+      (not
+        (attribute ?CARRIER ?DISEASE))
+      (increasesLikelihood
+        (attribute ?CARRIER InfectiousDiseaseCarrier)
+        (attribute ?OTHER ?DISEASE)))))
+
+;; ===========================================================================
+;; 187. ICD-10 chapter XXI, Z23-Z39: prophylaxis, reproduction and pregnancy
+;; ===========================================================================
+;;
+;; Seventeen categories and the block where this letter overlaps chapter XV
+;; most.  Z33 is a pregnant state and Z34 the supervision of a normal one, and
+;; the distinction between them and the whole of letter O is the distinction this
+;; letter exists to draw: chapter XV codes a pregnancy that has gone wrong and
+;; Z34 codes one that has not.
+;;
+;; &%Pregnant was written for chapter XV and the &%gestationalAge beside it for
+;; chapter XVI, and Z3A, "weeks of gestation", is that predicate and nothing
+;; else -- forty-odd subcategories, one per week, which is as pure a case as the
+;; classification offers of a code that is a measurement.
+
+(codeMapping ICD10CM "Z33" Pregnant)
+(codeMapping ICD10CM "Z34" Pregnant)
+(codeMapping ICD10CM "Z3A" gestationalAge)
+(codeMapping ICD10CM "Z30" ContraceptiveDevice)
+
+;; ===========================================================================
+;; 188. ICD-10 chapter XXI, Z40-Z53: the procedures and the aftercare
+;; ===========================================================================
+;;
+;; Fourteen categories, every one of them a &%Process rather than a state, and
+;; the part of the letter that is furthest from anything this file has described
+;; before.  Z40 is prophylactic surgery, Z43 attention to an artificial opening,
+;; Z44 to Z46 the fitting of devices, Z47 and Z48 aftercare, Z49 dialysis, Z52
+;; the donation of an organ.
+;;
+;; Almost all of it is already in SUMO because none of it is medical in the
+;; narrow sense: &%Surgery, &%Dialysis, &%OrganTransplant, &%JointProsthesis and
+;; &%MedicalDevice were all there.  What the letter adds is the observation that
+;; an encounter for aftercare is an encounter whose purpose is a previous
+;; encounter, which is why Z47 and Z48 exist at all.
+
+(codeMapping ICD10CM "Z49" Dialysis)
+(codeMapping ICD10CM "Z94" OrganTransplant)
+(codeMapping ICD10CM "Z40" Surgery)
+(codeMapping ICD10CM "Z42" Surgery)
+(codeMapping ICD10CM "Z44" JointProsthesis)
+;; The rest of this block, and the fifteen other encounter categories the
+;; coverage table reports as pending, are left unmapped on purpose.  An
+;; encounter for administrative examination at Z02, for procreative management
+;; at Z31, for attention to an artificial opening at Z43, for counseling at Z70:
+;; every one of them is a &%MedicalService with a different &%hasPurpose, and
+;; mapping each to &%MedicalService would record only that a visit happened,
+;; which the table already knows from the fact that a code was assigned.  The
+;; purpose is the content and the purpose is in English prose in the category
+;; title, not in anything this ontology can yet name.
+;;
+;; The same holds for the sixteen circumstance categories at Z57 to Z65 and Z72
+;; to Z75, for a different reason: SUMO has the social vocabulary and this file
+;; has no business extending it.  &%Unemployed and &%LiteracyAttribute are
+;; mapped above as the worked examples; housing, upbringing and lifestyle want
+;; terms in Mid-level-ontology.kif rather than here.
+
+(subclass Aftercare TherapeuticProcess)
+(documentation Aftercare EnglishWrittenLanguage "A &%TherapeuticProcess whose
+purpose is the completion or the consequences of an earlier one, ICD-10 Z47 for
+the orthopedic kind and Z48 for the rest.
+
+It is the one idea in this block that needed a term, and the reason is that it
+is defined by reference to another process rather than to a condition: a wound
+is dressed because an operation was done, not because anything is wrong, and a
+coder who reached for the operation's own code would be saying the operation
+happened twice.")
+(termFormat EnglishWrittenLanguage Aftercare "aftercare")
+(codeMapping ICD10CM "Z47" Aftercare)
+(codeMapping ICD10CM "Z48" Aftercare)
+
+(=>
+  (instance ?CARE Aftercare)
+  (exists (?EARLIER)
+    (and
+      (instance ?EARLIER TherapeuticProcess)
+      (not
+        (equal ?EARLIER ?CARE))
+      (earlier
+        (WhenFn ?EARLIER)
+        (WhenFn ?CARE))
+      (causes ?EARLIER ?CARE))))
+
+(subclass OrganDonation Surgery)
+(documentation OrganDonation EnglishWrittenLanguage "The &%Surgery in which an
+organ or a tissue is taken from one &%Organism for another, ICD-10 Z52.
+
+It is the only encounter in ICD-10 whose subject is not the patient.  The person
+coded is the one losing the organ and the purpose of the operation is somebody
+else's health, so nothing in the code is about the body it is assigned to --
+which makes it the extreme case of the claim this letter opened with.")
+(termFormat EnglishWrittenLanguage OrganDonation "organ donation")
+(codeMapping ICD10CM "Z52" OrganDonation)
+
+(=>
+  (and
+    (instance ?DONATION OrganDonation)
+    (experiencer ?DONATION ?DONOR))
+  (exists (?ORGAN ?RECIPIENT)
+    (and
+      (instance ?ORGAN AnatomicalStructure)
+      (patient ?DONATION ?ORGAN)
+      (origin ?DONATION ?DONOR)
+      (instance ?RECIPIENT Organism)
+      (not
+        (equal ?RECIPIENT ?DONOR))
+      (destination ?DONATION ?RECIPIENT))))
+
+;; ===========================================================================
+;; 189. ICD-10 chapter XXI, Z55-Z65 and Z72-Z75: the circumstances
+;; ===========================================================================
+;;
+;; Sixteen categories about education, employment, housing, upbringing, the
+;; family and the way a person lives.  They are in a medical classification
+;; because they determine health more than most of what the other twenty-one
+;; chapters contain, and they are given no new terms here for a different
+;; reason: they are not medical content at all, and SUMO already has the social
+;; vocabulary.  &%Unemployed is a &%SocialRole in Mid-level-ontology.kif and
+;; &%LiteracyAttribute a &%TraitAttribute, neither written with a patient in
+;; mind.
+;;
+;; What this file can usefully add is the claim that makes the block worth
+;; coding, and it is a single general one: a circumstance of this kind makes
+;; illness more likely.  Stating it for each of the sixteen would be sixteen
+;; copies of one fact, so it is stated once, over the &%SocialRole of being
+;; unemployed, as the worked example -- and the rest are recorded as mapped to
+;; SUMO's own social terms without further medical comment.
+
+(codeMapping ICD10CM "Z56" Unemployed)
+(codeMapping ICD10CM "Z55" LiteracyAttribute)
+
+;; Existentially, and deliberately so.  Unemployment raises the chance of SOME
+;; disease, which is the claim that makes the category worth coding.  Stated
+;; universally it would be false -- it has nothing to do with the congenital
+;; malformations of chapter XVII -- and naming which diseases is epidemiology
+;; rather than ontology.
+(=>
+  (and
+    (instance ?PERSON Human)
+    (attribute ?PERSON Unemployed))
+  (exists (?DISEASE)
+    (and
+      (instance ?DISEASE DiseaseOrSyndrome)
+      (increasesLikelihood
+        (attribute ?PERSON Unemployed)
+        (attribute ?PERSON ?DISEASE)))))
+
+;; ===========================================================================
+;; 190. ICD-10 chapter XXI, Z66-Z68: a directive, a blood type and a ratio
+;; ===========================================================================
+;;
+;; Three categories that have nothing in common except that none of them is a
+;; condition, and each is a different kind of thing from everything else in
+;; ICD-10.  Z66 is an instruction, Z67 a property of a fluid, Z68 an arithmetic
+;; result.
+
+(subclass Resuscitating TherapeuticProcess)
+(documentation Resuscitating EnglishWrittenLanguage "The &%TherapeuticProcess of
+restarting the &%Heart and &%Breathing of someone in whom both have stopped.
+SUMO had no term for it, which is why one is added here rather than in
+&%Medicine.kif: the only reason this file needs it is Z66, and the only thing
+Z66 says about it is that it must not be done.")
+(termFormat EnglishWrittenLanguage Resuscitating "resuscitation")
+
+(=>
+  (and
+    (instance ?CPR Resuscitating)
+    (experiencer ?CPR ?PATIENT))
+  (holdsDuring
+    (BeginFn
+      (WhenFn ?CPR))
+    (attribute ?PATIENT RespiratoryArrest)))
+
+;; And the heart, which the documentation says and the axiom above does not.
+;; &%CardiacArrest was already in Medicine.kif as a &%LifeThreateningDisease;
+;; the &%RespiratoryArrest beside it is this file's, from letter XVIII.  Both
+;; halves are required, which is the definition of the process: a patient whose
+;; breathing has stopped and whose heart has not is not resuscitated but
+;; ventilated.
+(=>
+  (and
+    (instance ?CPR Resuscitating)
+    (experiencer ?CPR ?PATIENT))
+  (holdsDuring
+    (BeginFn
+      (WhenFn ?CPR))
+    (attribute ?PATIENT CardiacArrest)))
+
+(instance DoNotResuscitate HealthStatus)
+(documentation DoNotResuscitate EnglishWrittenLanguage "The recorded
+instruction that &%Resuscitating must not be attempted on this patient, ICD-10
+Z66.
+
+It is the only deontic code in the whole of ICD-10.  Every other code in
+twenty-two chapters describes how something is; this one says what may not be
+done, and the classification carries it because the fact has to travel with the
+patient and nothing else in the record would make a nurse at three in the
+morning stop.
+
+It is declared a &%HealthStatus because that is how it is held -- as an
+attribute of the patient, recorded in the chart -- and the deontic force is in
+the axiom below, as a &%Prohibition in the sense of Merge.kif's
+&%DeonticAttribute.  Note what the axiom does NOT say: nothing about why, which
+is a matter between the patient and the physician and is not in the code.")
+(termFormat EnglishWrittenLanguage DoNotResuscitate "do not resuscitate")
+(termFormat EnglishWrittenLanguage DoNotResuscitate "DNR")
+(codeMapping ICD10CM "Z66" DoNotResuscitate)
+
+(=>
+  (and
+    (attribute ?PATIENT DoNotResuscitate)
+    (instance ?ATTEMPT Resuscitating)
+    (experiencer ?ATTEMPT ?PATIENT))
+  (modalAttribute
+    (experiencer ?ATTEMPT ?PATIENT) Prohibition))
+
+;; Z67, the blood type.  No term is added and the reason is the modelling point
+;; the category makes: SUMO's &%BloodTypeA, &%BloodTypeB, &%BloodTypeAB and
+;; &%BloodTypeO are &%subclasses of &%Blood, that is, kinds of the fluid and not
+;; attributes of the person.  That is right, and it is why the code attaches to
+;; a patient only by way of the blood in them.
+(codeMapping ICD10CM "Z671" BloodTypeA)
+(codeMapping ICD10CM "Z672" BloodTypeB)
+(codeMapping ICD10CM "Z673" BloodTypeAB)
+(codeMapping ICD10CM "Z674" BloodTypeO)
+
+(instance bodyMassIndex BinaryPredicate)
+(domain bodyMassIndex 1 Organism)
+(domain bodyMassIndex 2 RealNumber)
+(documentation bodyMassIndex EnglishWrittenLanguage "(&%bodyMassIndex ?ORGANISM
+?NUMBER) means that ?NUMBER is the mass of ?ORGANISM in kilograms divided by the
+square of its height in metres, ICD-10 Z68.
+
+It is the only code in ICD-10 that is the result of a calculation, and the axiom
+below is therefore the whole of its meaning: the five subcategories are five
+ranges of the number and the number is defined by the formula.  ICD-10's own
+subdivision is by range -- 19.9 or less, 20 to 29, 30 to 39, 40 or greater --
+which is what the &%precision relation of Mid-level-ontology.kif states, so a
+coded BMI is a &%precision claim about the value this predicate gives.")
+(format EnglishWrittenLanguage bodyMassIndex "the body mass index of %1 is %n %2")
+(termFormat EnglishWrittenLanguage bodyMassIndex "body mass index")
+(codeMapping ICD10CM "Z68" bodyMassIndex)
+
+(=>
+  (and
+    (instance ?ORGANISM Organism)
+    (measure ?ORGANISM
+      (MeasureFn ?KILOGRAMS Kilogram))
+    (instance ?TALL LengthMeasure)
+    (equal ?TALL
+      (MeasureFn ?METERS Meter))
+    (height ?ORGANISM ?TALL))
+  (bodyMassIndex ?ORGANISM
+    (DivisionFn ?KILOGRAMS
+      (MultiplicationFn ?METERS ?METERS))))
+
+;; The subcategories, as the &%precision claims the documentation says they are.
+;; Z68.1 and Z68.4 are the two open-ended ones and are stated with a bound at
+;; the end of the human range rather than with none, because &%precision takes
+;; two bounds; the two in the middle need no such licence.  This is the only
+;; place in this file where an ICD-10 subcategory is formalized as an interval,
+;; and it is the one place where a subcategory IS an interval.
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (greaterThan ?BMI 19.9)))
+  (precision ?BMI 0.0 19.9))
+
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (lessThan ?BMI 20.0))
+    (not
+      (greaterThan ?BMI 29.0)))
+  (precision ?BMI 20.0 29.0))
+
+(=>
+  (and
+    (bodyMassIndex ?ORGANISM ?BMI)
+    (not
+      (lessThan ?BMI 30.0))
+    (not
+      (greaterThan ?BMI 39.0)))
+  (precision ?BMI 30.0 39.0))
+
+;; ===========================================================================
+;; 191. ICD-10 chapter XXI, Z79-Z87 and Z92: the histories
+;; ===========================================================================
+;;
+;; Ten categories and sixty-odd subcategories, and all of them are three
+;; relations with the second argument varied.  Z80 to Z84 are &%familyHistory
+;; subdivided by the body system of the relative's condition; Z85 to Z87 and Z92
+;; are &%priorCondition subdivided the same way; Z79 is &%longTermTherapy
+;; subdivided by drug class.  Nothing here needs a term and the codes map to the
+;; relations.
+;;
+;; The one observation worth making is about Z85.  A personal history of a
+;; malignant neoplasm is recorded precisely BECAUSE the neoplasm is gone -- a
+;; patient who still has one is coded in chapter II -- so the second clause of
+;; &%priorCondition, that the organism does not bear the condition now, is not a
+;; refinement of the relation but the reason the category exists.
+
+(codeMapping ICD10CM "Z79" longTermTherapy)
+(codeMapping ICD10CM "Z80" familyHistory)
+(codeMapping ICD10CM "Z81" familyHistory)
+(codeMapping ICD10CM "Z82" familyHistory)
+(codeMapping ICD10CM "Z83" familyHistory)
+(codeMapping ICD10CM "Z84" familyHistory)
+(codeMapping ICD10CM "Z85" priorCondition)
+(codeMapping ICD10CM "Z86" priorCondition)
+(codeMapping ICD10CM "Z87" priorCondition)
+
+;; ===========================================================================
+;; 192. ICD-10 chapter XXI, Z88-Z99: what was taken away and what was put in
+;; ===========================================================================
+;;
+;; Twelve categories and the letter's last idea: a body that has been altered.
+;; Z89 and Z90 are an absent limb and an absent organ, which is
+;; &%acquiredAbsence; Z93 to Z97 and Z99 are an artificial opening, a
+;; transplanted organ, an implant and a machine, which is &%devicePresent; Z98
+;; is the residue of surgical states.
+;;
+;; Z88 is the exception and is an allergy rather than an alteration, so it takes
+;; a term.  It is here and not in chapter XIX because an allergy status is not a
+;; reaction: the patient is not reacting to anything at the time it is recorded,
+;; and the whole value of the code is that it is on the chart before the drug is
+;; given.
+
+(codeMapping ICD10CM "Z89" acquiredAbsence)
+(codeMapping ICD10CM "Z90" acquiredAbsence)
+(codeMapping ICD10CM "Z95" devicePresent)
+(codeMapping ICD10CM "Z96" devicePresent)
+(codeMapping ICD10CM "Z97" devicePresent)
+(codeMapping ICD10CM "Z99" devicePresent)
+
+(instance drugAllergy BinaryPredicate)
+(domain drugAllergy 1 Organism)
+(domainSubclass drugAllergy 2 BiologicallyActiveSubstance)
+(documentation drugAllergy EnglishWrittenLanguage "(&%drugAllergy ?ORGANISM
+?SUBSTANCE) means that giving ?SUBSTANCE to ?ORGANISM would provoke an
+&%AllergicReaction, ICD-10 Z88.
+
+The modal is the point.  An allergy status is not a reaction and the patient is
+not reacting when it is recorded; what the code says is what WOULD happen, which
+is why it is a status in this letter rather than a condition in chapter XIX, and
+why it is the one entry in a medical record whose entire value is that it is
+read before anything is done.")
+(format EnglishWrittenLanguage drugAllergy "%1 is %n allergic to %2")
+(termFormat EnglishWrittenLanguage drugAllergy "drug allergy")
+(codeMapping ICD10CM "Z88" drugAllergy)
+
+(=>
+  (and
+    (drugAllergy ?ORGANISM ?SUBSTANCE)
+    (instance ?DOSE ?SUBSTANCE)
+    (instance ?GIVING TherapeuticProcess)
+    (experiencer ?GIVING ?ORGANISM)
+    (instrument ?GIVING ?DOSE))
+  (modalAttribute
+    (exists (?REACTION)
+      (and
+        (instance ?REACTION AllergicReaction)
+        (experiencer ?REACTION ?ORGANISM))) Likely))
+
+;; ===========================================================================
+;; 193. Findings for seventeen infections of chapters I and II
+;; ===========================================================================
+;;
+;; These facts cut across the chapter order the rest of this file keeps, and
+;; are grouped because they were written in one pass for one purpose: the
+;; differential-diagnosis work needs even coverage, and these seventeen
+;; conditions had between none and four findings each where others have twenty
+;; or more.  Scattering them back to their chapters would hide that they are a
+;; single deliberate addition and make them harder to review as one.
+;;
+;; THREE RELATIONS AND WHY EACH.  &%diseaseSymptom takes a condition and
+;; another condition, so it carries the findings that are attributes -- a
+;; &%Fever, a &%Jaundice, a &%Lymphadenopathy.  &%processSymptom takes a process
+;; class and carries findings that are things happening -- a &%Coughing, a
+;; &%Vomiting.  &%diseaseProcess is a &%subrelation of the second and is NOT
+;; used here except where the process is constitutive rather than manifest,
+;; because its documentation says the condition consists in the process and
+;; that is a stronger claim than a symptom list should make.  The 296
+;; &%diseaseProcess facts already in this file are mostly constitutive and were
+;; right to be; a cough in pertussis is both, and is written as a symptom
+;; because the weaker claim is the one being asserted.
+;;
+;; Sources are the English Wikipedia articles for each condition, as the header
+;; of this file states for all its clinical detail.  No case description from
+;; any evaluation corpus was consulted, at the request of the session that asked
+;; for these: the facts have to be independent of the cases they will be scored
+;; against or the score means nothing.
+
+;; --- A37, pertussis.  Nothing at all before this.  The cough is the disease,
+;; and the vomiting after it and the whoop drawing breath back in are what
+;; distinguish it from every other cough.
+(processSymptom Pertussis Coughing)
+(processSymptom Pertussis Vomiting)
+(diseaseSymptom Pertussis Dyspnea)
+(diseaseSymptom Pertussis Cyanosis)
+(diseaseSymptom Pertussis Fever)
+(diseaseSymptom Pertussis RespiratoryArrest)
+
+;; --- B16 and B18, hepatitis B.  Nothing at all before this either.
+(diseaseSymptom HepatitisB Jaundice)
+(diseaseSymptom HepatitisB Fatigue)
+(diseaseSymptom HepatitisB LossOfAppetite)
+(diseaseSymptom HepatitisB AbdominalPain)
+(diseaseSymptom HepatitisB Hepatomegaly)
+(processSymptom HepatitisB Nausea)
+(processSymptom HepatitisB Inflammation)
+
+;; --- A42, actinomycosis.  The mass that drains and will not close is the sign
+;; that separates it from an ordinary abscess.
+(diseaseSymptom Actinomycosis SubcutaneousMass)
+(diseaseSymptom Actinomycosis Fever)
+(diseaseSymptom Actinomycosis Fatigue)
+(processSymptom Actinomycosis AbscessFormation)
+(processSymptom Actinomycosis Ulceration)
+
+;; --- A60, genital herpes.
+(diseaseSymptom GenitalHerpes Lymphadenopathy)
+(diseaseSymptom GenitalHerpes Dysuria)
+(diseaseSymptom GenitalHerpes Fever)
+(processSymptom GenitalHerpes Pain)
+(processSymptom GenitalHerpes Ulceration)
+(processSymptom GenitalHerpes SkinEruption)
+
+;; --- A58, granuloma inguinale.  It bleeds on contact, which is the finding
+;; that distinguishes it from the other genital ulcers of this block.
+(diseaseSymptom GranulomaInguinale SubcutaneousMass)
+(processSymptom GranulomaInguinale Ulceration)
+(processSymptom GranulomaInguinale Bleeding)
+(processSymptom GranulomaInguinale GranulomaFormation)
+
+;; --- B00, herpes simplex.
+(diseaseSymptom HerpesSimplexInfection Lymphadenopathy)
+(diseaseSymptom HerpesSimplexInfection Fever)
+(processSymptom HerpesSimplexInfection SkinEruption)
+(processSymptom HerpesSimplexInfection Pain)
+(processSymptom HerpesSimplexInfection Gingivitis)
+
+;; --- B02, herpes zoster.  The pain precedes the rash and follows one
+;; dermatome, which is the whole of the clinical recognition.
+(diseaseSymptom HerpesZoster Paresthesia)
+(diseaseSymptom HerpesZoster Pruritus)
+(diseaseSymptom HerpesZoster Fever)
+(processSymptom HerpesZoster Pain)
+(processSymptom HerpesZoster SkinEruption)
+
+;; --- B26, mumps.
+(diseaseSymptom Mumps Fever)
+(diseaseSymptom Mumps Fatigue)
+(diseaseSymptom Mumps LossOfAppetite)
+(diseaseSymptom Mumps Dysphagia)
+(diseaseSymptom Mumps Orchitis)
+(processSymptom Mumps Inflammation)
+(processSymptom Mumps Headache)
+
+;; --- A01, enteric fever.  &%Fever is already asserted in WMD.kif; the rest
+;; are added here.  The fever that climbs stepwise over a week and the spots
+;; are what the name is for.
+(diseaseSymptom EntericFever AbdominalPain)
+(diseaseSymptom EntericFever Constipation)
+(diseaseSymptom EntericFever Hepatomegaly)
+(diseaseSymptom EntericFever Splenomegaly)
+(diseaseSymptom EntericFever Fatigue)
+(processSymptom EntericFever Headache)
+(processSymptom EntericFever SkinEruption)
+
+;; --- B06, rubella.  The nodes behind the ear enlarge before the rash appears
+;; and are the finding that separates it from measles.
+(diseaseSymptom Rubella Lymphadenopathy)
+(diseaseSymptom Rubella Fever)
+(diseaseSymptom Rubella JointPain)
+(processSymptom Rubella SkinRash)
+(processSymptom Rubella Headache)
+
+;; --- A05.1, botulism.  &%FlaccidParalysis is already asserted.  The paralysis
+;; descends from the cranial nerves, so the first failures are of the eye, the
+;; voice and the swallow, and the one that kills is the diaphragm.
+(diseaseSymptom Botulism Dysphagia)
+(diseaseSymptom Botulism Dysphonia)
+(diseaseSymptom Botulism Dyspnea)
+(diseaseSymptom Botulism Xerostomia)
+(diseaseSymptom Botulism RespiratoryArrest)
+
+;; --- A56, chlamydial infection.  &%UrethralDischarge is already asserted.
+(diseaseSymptom ChlamydialInfection Dysuria)
+(diseaseSymptom ChlamydialInfection AbdominalPain)
+(processSymptom ChlamydialInfection Conjunctivitis)
+
+;; --- A54, gonorrhea.  &%UrethralDischarge is already asserted.
+(diseaseSymptom Gonorrhea Dysuria)
+(diseaseSymptom Gonorrhea JointPain)
+(diseaseSymptom Gonorrhea AbdominalPain)
+(processSymptom Gonorrhea Conjunctivitis)
+
+;; --- A52, late syphilis.  The findings are of the spinal cord and the aorta,
+;; a decade or more after the infection, which is why the category is separate
+;; from the early disease.
+(diseaseSymptom LateSyphilis Ataxia)
+(diseaseSymptom LateSyphilis Paresthesia)
+(diseaseSymptom LateSyphilis GaitAbnormality)
+(processSymptom LateSyphilis Pain)
+(processSymptom LateSyphilis ValveRegurgitation)
+(processSymptom LateSyphilis NeuronDegeneration)
+
+;; --- A80, poliomyelitis.  &%FlaccidParalysis and &%Fever are already
+;; asserted.
+(diseaseSymptom Poliomyelitis MuscleWeakness)
+(diseaseSymptom Poliomyelitis Dysphagia)
+(diseaseSymptom Poliomyelitis RespiratoryArrest)
+(processSymptom Poliomyelitis Headache)
+(processSymptom Poliomyelitis Meningitis)
+
+;; --- A06, amebiasis.  &%Dysentery, &%Colitis, &%Ulceration and
+;; &%AbscessFormation are already asserted as what it consists in; these are
+;; what the patient presents with.
+(diseaseSymptom Amebiasis Diarrhea)
+(diseaseSymptom Amebiasis AbdominalPain)
+(diseaseSymptom Amebiasis Fever)
+(diseaseSymptom Amebiasis Hepatomegaly)
+(processSymptom Amebiasis Bleeding)
+
+;; --- A30, leprosy.  Only two of its eight findings were its own.  The numb
+;; patch is the first sign and the deformity is the consequence of not feeling
+;; injury, not of the organism.
+(diseaseSymptom Leprosy Paresthesia)
+(diseaseSymptom Leprosy MuscleWeakness)
+(diseaseSymptom Leprosy SubcutaneousMass)
+(processSymptom Leprosy SkinEruption)
+
+;; ===========================================================================
+;; 194. ICD-10 chapter XIX, injuries: what the letter is
+;; ===========================================================================
+;;
+;; Ninety-nine categories and 39,714 codes, which is the largest letter in
+;; ICD-10 by a factor of six and among the smallest in content.  Both facts
+;; have the same explanation and it is the first thing to say about the
+;; chapter.
+;;
+;; THE CATEGORIES ARE A CROSS-PRODUCT, and the purest one in the
+;; classification.  The decade digit is a region of the body and the unit digit
+;; is a kind of injury:
+;;
+;;     S0x head          S1x neck        S2x thorax      S3x abdomen, pelvis
+;;     S4x shoulder      S5x elbow       S6x wrist       S7x hip and thigh
+;;     S8x knee          S9x ankle and foot
+;;
+;;     Sx0 superficial   Sx1 open wound  Sx2 fracture    Sx3 dislocation
+;;     Sx4 nerve         Sx5 vessel      Sx6 muscle      Sx7 crushing
+;;     Sx8 amputation    Sx9 residual
+;;
+;; So ninety-nine categories are ten regions times ten kinds, and S42 is read
+;; off the grid rather than learned: fracture of the shoulder and upper arm.
+;; Only the head decade departs from it, because a head has organs a forearm
+;; does not -- S05 is the eye and S06 the inside of the skull.
+;;
+;; THE 39,714 CODES ARE NOT CONDITIONS.  ICD-10 gives every injury code a
+;; seventh character for the encounter -- A for the initial one, D for a
+;; subsequent one, S for a sequela -- and most of them a laterality digit as
+;; well.  A fracture of the left radius seen for the second time is a different
+;; code from the same fracture seen the first time, and the difference is
+;; nothing about the radius.  That is letter XXI's business and it was
+;; formalized there: &%ICD10Coding is the act, and the seventh character is a
+;; property of the act.  So this file maps the categories and lets the
+;; extensions alone, and the ratio of codes to content in this chapter is the
+;; strongest evidence in ICD-10 for the claim letter XXI opened with.
+;;
+;; WHAT SUMO ALREADY HAD, and it is exactly what the chapter needs.  Every
+;; letter before this one describes a state of an organism.  An injury is an
+;; event, and the distinction looked like the thing that would make this
+;; chapter hard.  It was drawn before any of this file existed:
+;;
+;;   &%Injuring in Merge.kif is the event, a &%PathologicProcess and a
+;;   &%Damaging.
+;;   &%Injury in Medicine.kif is the state it leaves, a &%DiseaseOrSyndrome,
+;;   documented as "damage to an &%Organism that is the result of an
+;;   &%Injuring".
+;;   &%InjuryCausedFn relates them: it maps a kind of process to the &%Injury
+;;   that process causes, and its axiom says that an organism bearing
+;;   (InjuryCausedFn ?PROCESSCLASS) was the &%patient of an &%Injuring caused by
+;;   a process of that class.
+;;
+;; The three had been used twice in the whole knowledge base, for &%Bruise and
+;; &%BurnInjury.  This chapter is what they were for.
+;;
+;; THE REGION AXIS BELONGS TO THE EVENT, NOT TO THE KIND, and getting this
+;; wrong is the obvious mistake.  &%Injury is a &%subclass of
+;; &%DiseaseOrSyndrome, so &%diseaseSite will take an injury as its first
+;; argument and (diseaseSite OpenWound Head) parses -- but it asserts that open
+;; wounds are of heads, which is false of nine tenths of them.  The relations of
+;; this file take a CONDITION as their first argument and say what is true of
+;; every bearer of it, and nothing about a region is true of every bearer of
+;; "open wound".
+;;
+;; What is true of a region is true of a particular wound, so the region attaches
+;; to the particular &%Injuring, and that is what &%injuredPart below is for.
+;; SUMO had no relation from an injury or an injuring to the structure damaged:
+;; &%InjuryCausedFn's axiom gives the &%Injuring a &%patient and that patient is
+;; the organism, not the part.  So the grid is ten attributes, one new relation,
+;; and the region left to ICD-10's own decade digit -- which is where it was
+;; already, since the classification encodes it positionally and this file has
+;; the code.
+
+(subclass Pelvis AnimalAnatomicalStructure)
+(subclass Pelvis BodySegment)
+(documentation Pelvis EnglishWrittenLanguage "The ring of bone between the
+&%Abdomen and the &%Leg, and the region of the body it defines.  SUMO had
+&%PelvicBone for the bone and no term for the region, which chapter XIX needs
+because S32 and S33 are injuries of the region and not of any one of its bones.
+
+The distinction matters more here than it looks: a pelvic fracture is dangerous
+because of what the ring contains and what runs through it, not because the
+bone is broken, and a term for the bone alone cannot say that.")
+(termFormat EnglishWrittenLanguage Pelvis "pelvis")
+
+(=>
+  (instance ?P Pelvis)
+  (exists (?BONE)
+    (and
+      (instance ?BONE PelvicBone)
+      (part ?BONE ?P))))
+
+;; "Between the &%Abdomen and the &%Leg", which the documentation says and the
+;; bone axiom does not.
+(=>
+  (and
+    (instance ?P Pelvis)
+    (part ?P ?ORGANISM)
+    (instance ?ABDOMEN Abdomen)
+    (part ?ABDOMEN ?ORGANISM)
+    (instance ?LEG Leg)
+    (part ?LEG ?ORGANISM))
+  (between ?ABDOMEN ?P ?LEG))
+
+(subclass Thigh BodySegment)
+(subclass Thigh AnimalAnatomicalStructure)
+(documentation Thigh EnglishWrittenLanguage "The part of the &%Leg between the
+&%Hip and the &%Knee.  SUMO had &%ThighMuscle and no thigh, in the same way it
+had the &%CerebellarArtery and no &%Cerebellum until letter XVIII, and
+&%PelvicBone and no &%Pelvis until this one -- three cases of a part being
+named before the thing it is part of.")
+(termFormat EnglishWrittenLanguage Thigh "thigh")
+
+(=>
+  (instance ?T Thigh)
+  (exists (?LEG)
+    (and
+      (instance ?LEG Leg)
+      (part ?T ?LEG))))
+
+;; "Between the &%Hip and the &%Knee", likewise.
+(=>
+  (and
+    (instance ?T Thigh)
+    (part ?T ?LEG)
+    (instance ?HIP Hip)
+    (part ?HIP ?LEG)
+    (instance ?KNEE Knee)
+    (part ?KNEE ?LEG))
+  (between ?HIP ?T ?KNEE))
+
+;; ===========================================================================
+;; 195. ICD-10 chapter XIX: the ten kinds of injury
+;; ===========================================================================
+;;
+;; One attribute per unit digit.  Each is an instance of &%Injury and so of
+;; &%DiseaseOrSyndrome, which is what lets &%diseaseSite carry the region, and
+;; each carries the axiom that distinguishes it from its neighbours in the
+;; grid -- because the neighbours are what a coder has to choose between.
+
+(instance injuredPart BinaryPredicate)
+(domain injuredPart 1 Injuring)
+(domainSubclass injuredPart 2 AnatomicalStructure)
+(documentation injuredPart EnglishWrittenLanguage "(&%injuredPart ?INJURING
+?STRUCTURE) means that the &%Injuring ?INJURING damaged a ?STRUCTURE of the
+organism it happened to.
+
+It is the region axis of ICD-10 chapter XIX and SUMO had nothing for it.
+&%InjuryCausedFn's axiom gives an &%Injuring a &%patient and that patient is the
+organism; nothing said which of its parts was hurt.  The relation is on the event
+and not on the kind of injury, because a region is true of a particular wound
+and not of open wounds in general.")
+(format EnglishWrittenLanguage injuredPart "%1 damaged %n a %2")
+(termFormat EnglishWrittenLanguage injuredPart "injured part")
+
+(=>
+  (and
+    (injuredPart ?INJURING ?STRUCTURE)
+    (patient ?INJURING ?ORGANISM)
+    (instance ?ORGANISM Organism))
+  (exists (?PART)
+    (and
+      (instance ?PART ?STRUCTURE)
+      (part ?PART ?ORGANISM))))
+
+;; An injuring damages what it damages, so the structure named is the patient of
+;; a &%Damaging -- which is what &%Injuring is a &%subclass of, and the reason
+;; this relation needs no account of damage of its own.
+(=>
+  (and
+    (injuredPart ?INJURING ?STRUCTURE)
+    (instance ?PART ?STRUCTURE)
+    (part ?PART ?ORGANISM)
+    (patient ?INJURING ?ORGANISM))
+  (exists (?DAMAGE)
+    (and
+      (instance ?DAMAGE Damaging)
+      (patient ?DAMAGE ?PART))))
+
+(instance SuperficialInjury Injury)
+(documentation SuperficialInjury EnglishWrittenLanguage "An &%Injury in which
+the &%Skin is not broken, ICD-10 Sx0.  Abrasions, blisters and contusions are
+superficial; what they have in common is a negative, and it is the negative
+that defines the category and separates it from the &%OpenWound of Sx1.
+
+It is first in each decade because it is the least, and the ordering of the
+unit digit is roughly by severity from there: skin unbroken, skin broken, bone
+broken, joint displaced, and then by what tissue was torn.")
+(termFormat EnglishWrittenLanguage SuperficialInjury "superficial injury")
+
+(=>
+  (and
+    (attribute ?ORGANISM SuperficialInjury)
+    (instance ?SKIN Skin)
+    (part ?SKIN ?ORGANISM))
+  (not
+    (exists (?HOLE)
+      (and
+        (instance ?HOLE Laceration)
+        (part ?HOLE ?SKIN)))))
+
+(instance OpenWound Injury)
+(documentation OpenWound EnglishWrittenLanguage "An &%Injury in which the
+&%Skin is broken, ICD-10 Sx1.  It is &%SuperficialInjury's complement and the
+pair divides every injury of the surface in two, which is why the
+classification spends two of its ten unit digits on a distinction that sounds
+like a matter of degree: a broken surface admits infection and an unbroken one
+does not.
+
+&%Laceration was already in Merge.kif, declared a &%HoleRegion -- a hole in the
+skin rather than a kind of process or a kind of attribute, which is an unusual
+choice and the right one.  A wound is a hole.")
+(termFormat EnglishWrittenLanguage OpenWound "open wound")
+
+;; The two divide every injury of the surface in two, which the documentation of
+;; both says and neither axiom did.
+(=>
+  (attribute ?ORGANISM OpenWound)
+  (not
+    (attribute ?ORGANISM SuperficialInjury)))
+
+(=>
+  (and
+    (attribute ?ORGANISM OpenWound)
+    (instance ?ORGANISM Organism))
+  (exists (?SKIN ?HOLE)
+    (and
+      (instance ?SKIN Skin)
+      (part ?SKIN ?ORGANISM)
+      (instance ?HOLE Laceration)
+      (part ?HOLE ?SKIN))))
+
+(instance JointDislocation Injury)
+(documentation JointDislocation EnglishWrittenLanguage "An &%Injury in which
+the bones of a &%BodyJoint are no longer in contact, ICD-10 Sx3.  It is paired
+in the classification with &%Sprain, and the two are told apart by exactly the
+clause below: in a dislocation the joint has come apart, and in a sprain the
+ligament has torn and the joint has not.  They are coded together because they
+are what the same force does at the same place, and they are different
+injuries because one reduces and the other does not.")
+(termFormat EnglishWrittenLanguage JointDislocation "dislocation")
+
+(=>
+  (and
+    (attribute ?ORGANISM JointDislocation)
+    (instance ?ORGANISM Organism))
+  (exists (?JOINT ?BONE1 ?BONE2)
+    (and
+      (instance ?JOINT BodyJoint)
+      (part ?JOINT ?ORGANISM)
+      (instance ?BONE1 Bone)
+      (instance ?BONE2 Bone)
+      (not
+        (equal ?BONE1 ?BONE2))
+      (part ?BONE1 ?JOINT)
+      (part ?BONE2 ?JOINT)
+      (not
+        (connected ?BONE1 ?BONE2)))))
+
+(instance Sprain Injury)
+(documentation Sprain EnglishWrittenLanguage "An &%Injury in which a
+Ligament of a &%BodyJoint is torn and the joint remains in place, ICD-10
+Sx3.  The second clause is what distinguishes it from the
+&%JointDislocation it shares a category with.
+
+Note what cannot be said here: Ligament is declared only in Muscles.kif,
+which is not among the constituents of .github/full-sumo.txt, so the axiom
+below names the joint and not the ligament.  Letter XVI met the same
+restriction with SpinalNerve.")
+(termFormat EnglishWrittenLanguage Sprain "sprain")
+
+(=>
+  (and
+    (attribute ?ORGANISM Sprain)
+    (instance ?ORGANISM Organism))
+  (exists (?JOINT)
+    (and
+      (instance ?JOINT BodyJoint)
+      (part ?JOINT ?ORGANISM))))
+
+(=>
+  (attribute ?ORGANISM Sprain)
+  (not
+    (attribute ?ORGANISM JointDislocation)))
+
+(instance NerveInjury Injury)
+(documentation NerveInjury EnglishWrittenLanguage "An &%Injury to a &%Nerve,
+ICD-10 Sx4.  The three tissue digits -- Sx4 nerve, Sx5 vessel, Sx6 muscle --
+look like one kind of injury recorded at three addresses and are three kinds,
+because what each tissue does when it is cut is different and so is what
+follows.  A cut nerve costs the function it carried and does not threaten life;
+a cut artery threatens life within minutes and costs nothing permanently if it
+is tied.
+
+That is why they are separate unit digits rather than one with a site, and it is
+the clearest case in the chapter of ICD-10 classifying by consequence rather
+than by anatomy.")
+(termFormat EnglishWrittenLanguage NerveInjury "nerve injury")
+
+(=>
+  (and
+    (attribute ?ORGANISM NerveInjury)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (injuredPart ?INJURING Nerve))))
+
+(instance BloodVesselInjury Injury)
+(documentation BloodVesselInjury EnglishWrittenLanguage "An &%Injury to a
+&%BloodVessel, ICD-10 Sx5.  It is the one kind in the grid whose
+danger is immediate, which is why it is coded apart from the wound that caused
+it: the &%OpenWound of Sx1 and the vessel injury of Sx5 are one event and two
+codes, and the second is the one that decides the next hour.")
+(termFormat EnglishWrittenLanguage BloodVesselInjury "injury of blood vessel")
+
+(=>
+  (and
+    (attribute ?ORGANISM BloodVesselInjury)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (injuredPart ?INJURING BloodVessel))))
+
+(=>
+  (attribute ?ORGANISM BloodVesselInjury)
+  (increasesLikelihood
+    (attribute ?ORGANISM BloodVesselInjury)
+    (attribute ?ORGANISM HypovolemicShock)))
+
+(instance MuscleInjury Injury)
+(documentation MuscleInjury EnglishWrittenLanguage "An &%Injury to a &%Muscle
+or to the &%TendonStructure that attaches it, ICD-10 Sx6.  What it costs is
+movement, which is why it is grouped with the nerve of Sx4 rather than with the
+bone of Sx2: a torn tendon and a cut nerve present alike, as a limb that will
+not move, and telling them apart is the point of examining rather than
+imaging.")
+(termFormat EnglishWrittenLanguage MuscleInjury "injury of muscle")
+
+(=>
+  (and
+    (attribute ?ORGANISM MuscleInjury)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (injuredPart ?INJURING Muscle))))
+
+(=>
+  (attribute ?ORGANISM MuscleInjury)
+  (attribute ?ORGANISM MuscleWeakness))
+
+(instance CrushingInjury Injury)
+(documentation CrushingInjury EnglishWrittenLanguage "An &%Injury caused by a
+&%Compressing, ICD-10 Sx7.  It is the one unit digit of the ten that names a
+mechanism rather than a result, and it is therefore the one that
+&%InjuryCausedFn was made for: a crushing injury is
+(InjuryCausedFn Compressing), and the function's own axiom then supplies the
+&%Injuring and the process that caused it.
+
+The category exists apart from the others because what a crush does is not
+confined to what it breaks.  Muscle crushed and released poisons the &%Kidney,
+which is why the injury is coded by its mechanism and watched for days.")
+(termFormat EnglishWrittenLanguage CrushingInjury "crushing injury")
+
+(=>
+  (attribute ?ORGANISM CrushingInjury)
+  (attribute ?ORGANISM
+    (InjuryCausedFn Compressing)))
+
+;; "Muscle crushed and released poisons the &%Kidney", which is the reason the
+;; category exists apart from the others and had no axiom.
+(=>
+  (and
+    (attribute ?ORGANISM CrushingInjury)
+    (instance ?ORGANISM Organism))
+  (increasesLikelihood
+    (attribute ?ORGANISM CrushingInjury)
+    (exists (?FAILURE)
+      (and
+        (instance ?FAILURE AcuteKidneyInjury)
+        (located ?FAILURE ?ORGANISM)))))
+
+(instance TraumaticAmputation Injury)
+(documentation TraumaticAmputation EnglishWrittenLanguage "An &%Injury in which
+a part of the body is severed from it, ICD-10 Sx8.  It is where this chapter
+meets letter XXI: the amputation is the event and the
+&%acquiredAbsence of Z89 and Z90 is the status it leaves, so a patient is coded
+here once and there for the rest of their life.
+
+&%Amputating was already in Mid-level-ontology.kif as a &%Removing, which is
+the surgical act; this is the same outcome arrived at without an agent who
+intended it.")
+(termFormat EnglishWrittenLanguage TraumaticAmputation "traumatic amputation")
+
+(=>
+  (and
+    (attribute ?ORGANISM TraumaticAmputation)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING ?PART)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (instance ?PART BodyPart)
+      (not
+        (part ?PART ?ORGANISM)))))
+
+;; "The amputation is the event and the &%acquiredAbsence of Z89 and Z90 is the
+;; status it leaves", which is where this chapter meets letter XXI and which the
+;; documentation claimed without an axiom.  The part is existentially
+;; quantified because which part is a fact about the particular amputation.
+(=>
+  (and
+    (attribute ?ORGANISM TraumaticAmputation)
+    (instance ?ORGANISM Organism))
+  (exists (?STRUCTURE)
+    (and
+      (subclass ?STRUCTURE AnatomicalStructure)
+      (acquiredAbsence ?ORGANISM ?STRUCTURE))))
+
+;; ===========================================================================
+;; 196. ICD-10 chapter XIX: the grid, mapped
+;; ===========================================================================
+;;
+;; Eighty-nine of the ninety-nine categories, grouped by the kind they are
+;; rather than by the region, because the kind is the term and the region is
+;; ICD-10's decade digit.  Reading them down a column rather than across a row
+;; is the point: S00, S10, S20 and the rest are one condition at ten addresses,
+;; and the classification's own numbering says so.
+;;
+;; Ten categories take no term.  They are the Sx9 residuals, "other and
+;; unspecified injuries" of each region, which are what a coding scheme needs in
+;; order to be exhaustive and are not injuries of any kind.
+;;
+;; Five take &%Injury itself rather than one of the ten kinds -- S05 the eye,
+;; S26 the heart, S27 the intrathoracic organs, S36 the intra-abdominal organs
+;; and S37 the urinary and pelvic organs.  These are where ICD-10 departs from
+;; its own grid and classifies by organ, and the departure is reasonable: the
+;; kinds in the grid are the kinds a limb can suffer, and an organ can be
+;; injured in ways a forearm cannot.  What an injury of the heart has in common
+;; with an injury of the kidney is only that an organ was hurt, so the bare
+;; parent is the honest term and &%injuredPart carries the rest.
+
+
+;; SuperficialInjury -- Sx0, ten regions.  The skin is not broken.
+(codeMapping ICD10CM "S00" SuperficialInjury)
+(codeMapping ICD10CM "S10" SuperficialInjury)
+(codeMapping ICD10CM "S20" SuperficialInjury)
+(codeMapping ICD10CM "S30" SuperficialInjury)
+(codeMapping ICD10CM "S40" SuperficialInjury)
+(codeMapping ICD10CM "S50" SuperficialInjury)
+(codeMapping ICD10CM "S60" SuperficialInjury)
+(codeMapping ICD10CM "S70" SuperficialInjury)
+(codeMapping ICD10CM "S80" SuperficialInjury)
+(codeMapping ICD10CM "S90" SuperficialInjury)
+
+;; OpenWound -- Sx1, ten regions.  The skin is broken.
+(codeMapping ICD10CM "S01" OpenWound)
+(codeMapping ICD10CM "S11" OpenWound)
+(codeMapping ICD10CM "S21" OpenWound)
+(codeMapping ICD10CM "S31" OpenWound)
+(codeMapping ICD10CM "S41" OpenWound)
+(codeMapping ICD10CM "S51" OpenWound)
+(codeMapping ICD10CM "S61" OpenWound)
+(codeMapping ICD10CM "S71" OpenWound)
+(codeMapping ICD10CM "S81" OpenWound)
+(codeMapping ICD10CM "S91" OpenWound)
+
+;; BoneFracture -- Sx2, ten regions.  &%BoneFracture was already in Medicine.kif.
+(codeMapping ICD10CM "S02" BoneFracture)
+(codeMapping ICD10CM "S12" BoneFracture)
+(codeMapping ICD10CM "S22" BoneFracture)
+(codeMapping ICD10CM "S32" BoneFracture)
+(codeMapping ICD10CM "S42" BoneFracture)
+(codeMapping ICD10CM "S52" BoneFracture)
+(codeMapping ICD10CM "S62" BoneFracture)
+(codeMapping ICD10CM "S72" BoneFracture)
+(codeMapping ICD10CM "S82" BoneFracture)
+(codeMapping ICD10CM "S92" BoneFracture)
+
+;; JointDislocation -- Sx3, ten regions.  The category covers &%Sprain too; the two are
+;; one code and two conditions, told apart by whether the joint came
+;; apart or the ligament tore.
+(codeMapping ICD10CM "S03" JointDislocation)
+(codeMapping ICD10CM "S13" JointDislocation)
+(codeMapping ICD10CM "S23" JointDislocation)
+(codeMapping ICD10CM "S33" JointDislocation)
+(codeMapping ICD10CM "S43" JointDislocation)
+(codeMapping ICD10CM "S53" JointDislocation)
+(codeMapping ICD10CM "S63" JointDislocation)
+(codeMapping ICD10CM "S73" JointDislocation)
+(codeMapping ICD10CM "S83" JointDislocation)
+(codeMapping ICD10CM "S93" JointDislocation)
+
+;; NerveInjury -- Sx4, and S04 for the cranial nerves.
+(codeMapping ICD10CM "S04" NerveInjury)
+(codeMapping ICD10CM "S14" NerveInjury)
+(codeMapping ICD10CM "S24" NerveInjury)
+(codeMapping ICD10CM "S34" NerveInjury)
+(codeMapping ICD10CM "S44" NerveInjury)
+(codeMapping ICD10CM "S54" NerveInjury)
+(codeMapping ICD10CM "S64" NerveInjury)
+(codeMapping ICD10CM "S74" NerveInjury)
+(codeMapping ICD10CM "S84" NerveInjury)
+(codeMapping ICD10CM "S94" NerveInjury)
+
+;; Injury -- The five organ categories, where the grid does not reach.
+(codeMapping ICD10CM "S05" Injury)
+(codeMapping ICD10CM "S26" Injury)
+(codeMapping ICD10CM "S27" Injury)
+(codeMapping ICD10CM "S36" Injury)
+(codeMapping ICD10CM "S37" Injury)
+
+;; TraumaticBrainInjury -- S06.  Already in Medicine.kif, and the one head category
+;; with a term of its own.
+(codeMapping ICD10CM "S06" TraumaticBrainInjury)
+
+;; CrushingInjury -- Sx7, plus the three regions where crushing shares a category
+;; with amputation.
+(codeMapping ICD10CM "S07" CrushingInjury)
+(codeMapping ICD10CM "S17" CrushingInjury)
+(codeMapping ICD10CM "S28" CrushingInjury)
+(codeMapping ICD10CM "S38" CrushingInjury)
+(codeMapping ICD10CM "S47" CrushingInjury)
+(codeMapping ICD10CM "S57" CrushingInjury)
+(codeMapping ICD10CM "S67" CrushingInjury)
+(codeMapping ICD10CM "S77" CrushingInjury)
+(codeMapping ICD10CM "S87" CrushingInjury)
+(codeMapping ICD10CM "S97" CrushingInjury)
+
+;; TraumaticAmputation -- Sx8 where the region has something to lose.
+(codeMapping ICD10CM "S08" TraumaticAmputation)
+(codeMapping ICD10CM "S48" TraumaticAmputation)
+(codeMapping ICD10CM "S58" TraumaticAmputation)
+(codeMapping ICD10CM "S68" TraumaticAmputation)
+(codeMapping ICD10CM "S78" TraumaticAmputation)
+(codeMapping ICD10CM "S88" TraumaticAmputation)
+(codeMapping ICD10CM "S98" TraumaticAmputation)
+
+;; BloodVesselInjury -- Sx5.  The head has none: S05 is the eye instead.
+(codeMapping ICD10CM "S15" BloodVesselInjury)
+(codeMapping ICD10CM "S25" BloodVesselInjury)
+(codeMapping ICD10CM "S35" BloodVesselInjury)
+(codeMapping ICD10CM "S45" BloodVesselInjury)
+(codeMapping ICD10CM "S55" BloodVesselInjury)
+(codeMapping ICD10CM "S65" BloodVesselInjury)
+(codeMapping ICD10CM "S75" BloodVesselInjury)
+(codeMapping ICD10CM "S85" BloodVesselInjury)
+(codeMapping ICD10CM "S95" BloodVesselInjury)
+
+;; MuscleInjury -- Sx6 where the region has muscle to injure.
+(codeMapping ICD10CM "S16" MuscleInjury)
+(codeMapping ICD10CM "S46" MuscleInjury)
+(codeMapping ICD10CM "S56" MuscleInjury)
+(codeMapping ICD10CM "S66" MuscleInjury)
+(codeMapping ICD10CM "S76" MuscleInjury)
+(codeMapping ICD10CM "S86" MuscleInjury)
+(codeMapping ICD10CM "S96" MuscleInjury)
+
+;; ===========================================================================
+;; 198. ICD-10 chapter XIX, T00-T88: the other half of the injuries
+;; ===========================================================================
+;;
+;; Seventy-three categories over 14,611 codes, and they are chapter XIX's second
+;; half.  The division between the letters is not arbitrary and is the thing to
+;; see first: LETTER S CLASSIFIES AN INJURY BY WHERE IT IS, AND LETTER T BY WHAT
+;; DID IT.  S's grid is region crossed with kind; T has no grid, because a cause
+;; can act anywhere, and instead has seven groups with almost nothing in common.
+;;
+;;   T15-T19  a foreign body, by the tract it is in
+;;   T20-T32  burns and corrosions, by region, and by extent of body surface
+;;   T33-T34, T67-T71  heat, cold, pressure, and the want of air
+;;   T36-T50  drugs, by class of drug, each split three ways by dose
+;;   T51-T65  everything else swallowed, breathed or injected, by substance
+;;   T74, T76  maltreatment, confirmed and suspected
+;;   T79-T88  what medicine did
+;;
+;; THE DOSE TRICHOTOMY IS THE CHAPTER'S BEST IDEA and carries forty-five of the
+;; seventy-two categories.  Every one of T36 to T50 is titled "poisoning by,
+;; adverse effect of and underdosing of" a class of drug, and the three are
+;; distinguished by the relation between the substance and its use rather than
+;; by the substance:
+;;
+;;   POISONING       -- too much, or taken by the wrong person, or on purpose.
+;;   ADVERSE EFFECT  -- the right drug, the right dose, correctly taken, and
+;;                      harm anyway.  The drug did what it does.
+;;   UNDERDOSING     -- too little, and the harm is the disease returning.
+;;
+;; The middle one is the interesting one.  An adverse effect is the only injury
+;; in ICD-10 that nobody did anything wrong to cause, and underdosing is the
+;; only one where the harm is the ABSENCE of a substance rather than its
+;; presence -- which is why it needs a term of its own and cannot be read as a
+;; small poisoning.
+;;
+;; T79 TO T88 ARE THE ONLY PLACE IN ICD-10 WHERE MEDICINE IS THE AGENT.  Every
+;; other code in twenty-two chapters describes something that happened to a
+;; patient; these describe something a clinician did, with a therapeutic
+;; purpose, that harmed them.  &%IatrogenicInjury below is that, and the axiom
+;; is the whole content of the idea: an &%Injuring caused by a medical process
+;; whose &%agent is a &%MedicalDoctor.  Note where the agent sits -- on the
+;; treatment and not on the injuring, because no clinician sets out to do the
+;; harm, and an axiom that put them there would make every entry in the block an
+;; assault.
+;;
+;; WHAT SUMO ALREADY HAD.  &%Poisoning is in Merge.kif as a &%subclass of
+;; &%Injuring -- and it is the ONLY subclass of &%Injuring in the knowledge
+;; base, so letter S named the parent and this letter populates it.  &%Poison,
+;; &%Toxin, &%Corrosion, &%BurnInjury, &%Radiating and the &%diseaseToxin
+;; relation of chapter I were all there.
+;;
+;; AND ONE DEFECT THAT HAS NOW BLOCKED THREE CHAPTERS.  Medicine.kif declares
+;; &%Asphyxiation a &%subclass of &%Death.  Letter XVI wanted it for a birth
+;; asphyxia that was survived and could not use it; letter XVIII wanted it for
+;; R09.0 and recorded the same; T71 is a whole category of it.  Asphyxiation is
+;; not a death -- it is a want of air, which usually ends in recovery and
+;; sometimes in death -- so the term is corrected here rather than worked around
+;; a fourth time.
+
+(subclass Burning Injuring)
+(documentation Burning EnglishWrittenLanguage "The &%Injuring in which heat
+damages a part of an &%Organism, ICD-10 T20 to T32.  It is declared beside
+&%Poisoning, which was the only &%subclass of &%Injuring in the knowledge base
+until now.
+
+The name is the ordinary English one and carries a risk worth stating: burning
+in the general sense is combustion, a process of fuel and not of flesh.  Nothing
+in SUMO claimed the word -- there is &%Heating and no combustion term -- so it
+is taken here for the medical sense, and the documentation is what distinguishes
+it.
+
+&%BurnInjury in Medicine.kif is the state this process leaves, and the pair is
+the event-and-state distinction letter S found already drawn.")
+(termFormat EnglishWrittenLanguage Burning "burning")
+
+(=>
+  (and
+    (instance ?BURN Burning)
+    (patient ?BURN ?ORGANISM)
+    (instance ?ORGANISM Organism))
+  (attribute ?ORGANISM BurnInjury))
+
+;; Corrosion is what a chemical does where heat would burn, and ICD-10 pairs the
+;; two in every one of T20 to T30 because the wound is the same wound.
+;; &%Corrosion was already in SUMO, declared a &%ChemicalSynthesis and a
+;; &%Removing, which is the metallurgical sense; what it does to a hand is the
+;; same process and needs no second term.
+(=>
+  (and
+    (instance ?CORROSION Corrosion)
+    (patient ?CORROSION ?PART)
+    (instance ?PART BodyPart)
+    (part ?PART ?ORGANISM)
+    (instance ?ORGANISM Organism))
+  (attribute ?ORGANISM BurnInjury))
+
+(instance Frostbite Injury)
+(documentation Frostbite EnglishWrittenLanguage "The &%Injury in which cold
+freezes a part of an &%Organism, ICD-10 T33 where the skin alone is harmed and
+T34 where the tissue dies.
+
+It is the cold mirror of &%BurnInjury and ICD-10 grades it the same way, by
+depth, which is the right way for both: what decides the outcome is how far down
+the damage goes and not how it got there.  The two categories are the two sides
+of the only boundary that matters, whether the tissue can recover.")
+(termFormat EnglishWrittenLanguage Frostbite "frostbite")
+
+(=>
+  (and
+    (attribute ?ORGANISM Frostbite)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (injuredPart ?INJURING BodyPart))))
+
+;; ===========================================================================
+;; 199. ICD-10 chapter XIX, T36-T50: too much, just right, and too little
+;; ===========================================================================
+;;
+;; Fifteen categories, forty-five conditions, and three terms.  Every one of
+;; T36 to T50 is titled "poisoning by, adverse effect of and underdosing of" a
+;; class of drug, so the categories differ in the drug and the three conditions
+;; differ in the dose.
+;;
+;; THE SPLIT IS EXCESS, CORRECT AND DEFICIENCY, which is worth saying because
+;; SUMO already had the two ends of it.  &%diseaseExcess from chapter IV means
+;; there is too much of a substance in the body and &%diseaseDeficiency too
+;; little, and between them they are poisoning and underdosing.  Only the middle
+;; needed a term, and the middle is the interesting one: an adverse effect is
+;; the right drug in the right amount correctly taken, and harm anyway.  It is
+;; the only injury in ICD-10 that nobody did anything wrong to cause.
+;;
+;; Underdosing is the only condition in the classification where the harm is the
+;; ABSENCE of a substance rather than its presence, which is why it cannot be
+;; read as a small poisoning and needs a term of its own.  What is injured is
+;; not the body but the treatment.
+;;
+;; The substance goes on the &%Injuring and not on the kind, for the reason
+;; letter S gives at length for &%injuredPart: nothing about a particular drug
+;; is true of every bearer of "drug poisoning".
+
+(instance injuringSubstance BinaryPredicate)
+(domain injuringSubstance 1 Injuring)
+(domainSubclass injuringSubstance 2 Substance)
+(documentation injuringSubstance EnglishWrittenLanguage "(&%injuringSubstance
+?INJURING ?SUBSTANCE) means that the &%Injuring ?INJURING was done by a
+?SUBSTANCE.  It is the chemical counterpart of letter XIX's &%injuredPart: that
+relation says what was hurt and this says what hurt it, and both are on the
+event because neither is true of a kind of injury in general.
+
+It takes a &%Substance rather than the &%Toxin that the &%diseaseToxin of
+chapter I takes, and the width is deliberate: the same relation has to carry the
+medicines of T36 to T50 and the solvents, metals and gases of T51 to T65, and a
+drug that poisons is not thereby a poison.  A narrower domain was tried first --
+&%BiologicallyActiveSubstance, which fits the drugs -- and &%CarbonMonoxide does
+not satisfy it, so the second half of the chapter rejected it.  What the two
+halves have in common is only that a substance got in.")
+(format EnglishWrittenLanguage injuringSubstance "%1 was done %n by %2")
+(termFormat EnglishWrittenLanguage injuringSubstance "injuring substance")
+
+(=>
+  (and
+    (injuringSubstance ?INJURING ?SUBSTANCE)
+    (patient ?INJURING ?ORGANISM)
+    (instance ?ORGANISM Organism))
+  (exists (?DOSE)
+    (and
+      (instance ?DOSE ?SUBSTANCE)
+      (located ?DOSE ?ORGANISM))))
+
+(instance DrugPoisoning Injury)
+(documentation DrugPoisoning EnglishWrittenLanguage "The &%Injury of having too
+much of a drug in the body, ICD-10 T36 to T50 at the first of each category's
+four columns.  ICD-10 divides it again by intent -- accidental, intentional,
+assault, undetermined -- which is a fact about how the drug got there and not
+about the patient, and so is left to the external causes of letters V to Y.
+
+&%Poisoning in Merge.kif is the event and this is the state it leaves, the same
+pair as &%Burning and &%BurnInjury.")
+(termFormat EnglishWrittenLanguage DrugPoisoning "poisoning by drug")
+
+(=>
+  (and
+    (attribute ?ORGANISM DrugPoisoning)
+    (instance ?ORGANISM Organism))
+  (exists (?POISONING)
+    (and
+      (instance ?POISONING Poisoning)
+      (patient ?POISONING ?ORGANISM))))
+
+(instance AdverseDrugEffect Injury)
+(documentation AdverseDrugEffect EnglishWrittenLanguage "The &%Injury done by a
+drug correctly prescribed and correctly taken, ICD-10 T36 to T50 at the second
+column.
+
+It is the only injury in ICD-10 that nobody did anything wrong to cause, and
+that is its definition rather than a remark about it: the dose was right, the
+indication was right, the patient took it as directed, and the drug did what it
+does.  The axiom below says exactly that, and it is why the condition is a
+species of &%IatrogenicInjury -- the harm came from the treatment -- without
+anybody being at fault.")
+(termFormat EnglishWrittenLanguage AdverseDrugEffect "adverse effect of drug")
+
+(=>
+  (attribute ?ORGANISM AdverseDrugEffect)
+  (attribute ?ORGANISM IatrogenicInjury))
+
+(=>
+  (and
+    (attribute ?ORGANISM AdverseDrugEffect)
+    (instance ?ORGANISM Organism))
+  (not
+    (attribute ?ORGANISM DrugPoisoning)))
+
+(instance Underdosing Injury)
+(documentation Underdosing EnglishWrittenLanguage "The &%Injury of having too
+little of a drug, ICD-10 T36 to T50 at the fourth column.
+
+It is the only condition in the classification where the harm is the ABSENCE of
+a substance rather than its presence, which is why it cannot be read as a small
+poisoning and has a term of its own.  What has gone wrong is not in the body: the
+drug was prescribed for a condition, too little was taken, and the condition
+came back.  So the injury is to the treatment, and the patient is harmed at one
+remove.
+
+ICD-10 added the column in 2015, which is late for a classification that old,
+and the reason is documentary rather than clinical: a patient who cannot afford
+a medicine needed a code.")
+(termFormat EnglishWrittenLanguage Underdosing "underdosing")
+
+(=>
+  (and
+    (attribute ?ORGANISM Underdosing)
+    (instance ?ORGANISM Organism))
+  (not
+    (attribute ?ORGANISM DrugPoisoning)))
+
+;; ===========================================================================
+;; 200. ICD-10 chapter XIX, T79-T88: what medicine did
+;; ===========================================================================
+;;
+;; Ten categories, and the only place in twenty-two chapters where the health
+;; service is the agent of the harm.  Every other code in ICD-10 describes
+;; something that happened to a patient; these describe something a clinician
+;; did, with a therapeutic purpose, that injured them.
+;;
+;; ICD-10 subdivides the block by what was done or what was implanted -- T80
+;; infusion and transfusion, T81 procedures, T82 to T85 the four classes of
+;; device, T86 transplanted organs, T87 reattachment and amputation -- so the
+;; block is one idea at nine addresses, and the idea is the term below.
+
+(instance IatrogenicInjury Injury)
+(documentation IatrogenicInjury EnglishWrittenLanguage "An &%Injury caused by a
+&%TherapeuticProcess or a &%DiagnosticProcess carried out on the organism it
+injured, ICD-10 T79 to T88.
+
+The word means brought forth by a healer, and the definition has to carry the
+purpose as well as the agent, because what distinguishes this from an assault is
+not what was done but why.  A surgeon who cuts a nerve while removing a tumour
+has caused an iatrogenic injury; one who cuts a nerve on purpose has caused
+something else, and the instruments and the wound may be identical.
+
+So the axiom requires three things: an &%Injuring, a medical process that
+&%causes it, and a &%MedicalDoctor as the &%agent of that process.  Note what it
+does NOT require -- that anybody was negligent.  Most entries in this block are
+the recognised risks of necessary treatment, and the classification is careful
+to code the harm without alleging a fault.")
+(termFormat EnglishWrittenLanguage IatrogenicInjury "iatrogenic injury")
+(termFormat EnglishWrittenLanguage IatrogenicInjury "complication of medical care")
+
+(=>
+  (and
+    (attribute ?ORGANISM IatrogenicInjury)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING ?TREATMENT ?DOCTOR)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (or
+        (instance ?TREATMENT TherapeuticProcess)
+        (instance ?TREATMENT DiagnosticProcess))
+      (experiencer ?TREATMENT ?ORGANISM)
+      (instance ?DOCTOR Human)
+      (attribute ?DOCTOR MedicalDoctor)
+      (agent ?TREATMENT ?DOCTOR)
+      (causes ?TREATMENT ?INJURING))))
+
+;; The device complications of T82 to T85 are the same idea with a thing in it,
+;; and the thing is letter XXI's &%devicePresent: a patient has an implant and
+;; the implant has done harm.  That is why those four categories are in this
+;; chapter and the implant itself is in letter XXI -- the device is a status and
+;; its failure is an injury.  No axiom is written for the pair, because the one
+;; above already supplies the &%Injuring for any bearer and a device adds
+;; nothing to the consequent; what a device contributes is the &%instrument of
+;; the treatment, which the particular codes assert and the kind cannot.
+
+;; ===========================================================================
+;; 201. ICD-10 chapter XIX, T15-T19 and T51-T73: the rest of what gets in
+;; ===========================================================================
+;;
+;; Five categories of foreign body, fifteen of toxic substance, and eight of
+;; heat, cold, pressure and deprivation.  They are grouped here because the
+;; terms are few and the mappings many: the chapter's method throughout is to
+;; put the varying thing on the event with a relation and keep one term for
+;; the kind, which is &%injuredPart in letter S, &%injuringSubstance above, and
+;; the two relations here.
+
+(instance ForeignBodyPresence Injury)
+(documentation ForeignBodyPresence EnglishWrittenLanguage "The &%Injury of
+having an object inside the body that is not part of it, ICD-10 T15 to T19,
+where the five categories are the five routes in: the eye, the ear, the airway,
+the gut and the urinary tract.
+
+LIKE &%SuperficialInjury, IT IS DEFINED BY A NEGATIVE, and the negative is the
+whole of it: nothing about the object's size, material or shape matters, only
+that it is in there and does not belong.  A swallowed coin and a swallowed tooth
+differ in that the tooth was &%part of the organism, and that difference is why
+one is coded here and the other is not.
+
+The route rather than the resting place indexes the categories because the route
+decides what is to be done, which is the same reasoning that gives letter XI its
+order.")
+(termFormat EnglishWrittenLanguage ForeignBodyPresence "foreign body")
+(termFormat EnglishWrittenLanguage ForeignBodyPresence "presence of a foreign body")
+
+(=>
+  (and
+    (attribute ?ORGANISM ForeignBodyPresence)
+    (instance ?ORGANISM Organism))
+  (exists (?OBJECT)
+    (and
+      (instance ?OBJECT Object)
+      (located ?OBJECT ?ORGANISM)
+      (not
+        (part ?OBJECT ?ORGANISM)))))
+
+;; T31 and T32 are the chapter's one quantitative axis and the one place in
+;; ICD-10 where a code carries a measurement rather than a kind: T31.0 is a burn
+;; of under a tenth of the body surface and T31.9 one of nine tenths or more.
+;; That is what the &%precision relation was written for -- a value given as a
+;; range rather than a point -- and the relation below is the quantity it ranges
+;; over.  The ten codes are then ten &%precision facts about one number and need
+;; no terms of their own, which is why T31 and T32 are recorded as split rather
+;; than mapped.
+(instance burnSurfaceFraction BinaryPredicate)
+(domain burnSurfaceFraction 1 Organism)
+(domain burnSurfaceFraction 2 RealNumber)
+(documentation burnSurfaceFraction EnglishWrittenLanguage "(&%burnSurfaceFraction
+?ORGANISM ?FRACTION) means that ?FRACTION of the body surface of ?ORGANISM bears
+a &%BurnInjury.  ICD-10 T31 and T32 divide it into tenths, and the division is
+not arbitrary: what a burn does to the body as a whole depends on how much of the
+surface is gone and almost not at all on which part it was, which is why the
+extent gets codes of its own alongside the per-region codes of T20 to T30.
+
+It is a fraction between zero and one and not a percentage, so the T31.1 band is
+stated with &%precision as lying between 0.1 and 0.2.")
+(format EnglishWrittenLanguage burnSurfaceFraction "%2 of %1 is burned")
+(termFormat EnglishWrittenLanguage burnSurfaceFraction "burned fraction of body surface")
+
+(=>
+  (burnSurfaceFraction ?ORGANISM ?FRACTION)
+  (and
+    (greaterThanOrEqualTo ?FRACTION 0.0)
+    (lessThanOrEqualTo ?FRACTION 1.0)))
+
+(=>
+  (and
+    (burnSurfaceFraction ?ORGANISM ?FRACTION)
+    (greaterThan ?FRACTION 0.0))
+  (attribute ?ORGANISM BurnInjury))
+
+(instance ToxicEffect Injury)
+(documentation ToxicEffect EnglishWrittenLanguage "The &%Injury done by a
+substance that is not a medicine, ICD-10 T51 to T65.
+
+It is &%DrugPoisoning's counterpart and the difference between them is the
+substance's purpose rather than its effect: T36 to T50 are the things given to
+make a patient better, and these are the things nobody meant to be in a body at
+all -- solvents, detergents, metals, carbon monoxide, pesticides, venom and the
+mushrooms.  The wound may be identical and the classification still separates
+them, because what is to be done about it differs.
+
+The substance goes on the &%Injuring with &%injuringSubstance.  The fifteen
+categories are fifteen substances and one term, which is the whole economy of
+the chapter.")
+(termFormat EnglishWrittenLanguage ToxicEffect "toxic effect")
+
+(=>
+  (and
+    (attribute ?ORGANISM ToxicEffect)
+    (instance ?ORGANISM Organism))
+  (exists (?INJURING ?SUBSTANCE)
+    (and
+      (instance ?INJURING Injuring)
+      (patient ?INJURING ?ORGANISM)
+      (injuringSubstance ?INJURING ?SUBSTANCE))))
+
+(subclass CarbonMonoxide CompoundSubstance)
+(documentation CarbonMonoxide EnglishWrittenLanguage "The compound of one
+&%Carbon atom and one &%Oxygen atom, ICD-10 T58, which gives it a category to
+itself among the fifteen of T51 to T65.
+
+It earns one because of how it kills, which is the reason the category is not
+folded into the gases of T59.  Carbon monoxide binds the &%Hemoglobin that
+&%Oxygen would bind and holds it, so the blood is full and the tissue starves;
+the patient is not short of blood or of breath and the usual signs of
+&%Asphyxiation are absent.  SUMO had &%CarbonDioxide and not this.")
+(termFormat EnglishWrittenLanguage CarbonMonoxide "carbon monoxide")
+
+(instance RadiationSickness Injury)
+(documentation RadiationSickness EnglishWrittenLanguage "The &%Injury done by
+ionizing radiation, ICD-10 T66.
+
+It is the only entry in this chapter whose cause leaves nothing behind to find:
+&%injuringSubstance cannot carry it, because the radiation is a
+&%Radiating and not a substance, and a patient who has been irradiated differs
+from one who has not in no way that an examination reveals until the cells that
+divide fastest begin to fail.  That is why the single category is titled
+unspecified and why the dose is reconstructed from where the patient stood.")
+(termFormat EnglishWrittenLanguage RadiationSickness "radiation sickness")
+
+(=>
+  (and
+    (attribute ?ORGANISM RadiationSickness)
+    (instance ?ORGANISM Organism))
+  (exists (?RADIATING)
+    (and
+      (instance ?RADIATING Radiating)
+      (patient ?RADIATING ?ORGANISM))))
+
+(instance Heatstroke Injury)
+(documentation Heatstroke EnglishWrittenLanguage "The &%Injury in which the
+body temperature rises past what the body can bring down, ICD-10 T67.
+
+It is &%Hypothermia's mirror and the pair divides the thermal injuries the way
+&%BurnInjury and &%Frostbite divide the contact ones -- the difference being
+that a burn is local and these two are of the whole organism.  A burn is to
+heatstroke as a &%Laceration is to bleeding out.")
+(termFormat EnglishWrittenLanguage Heatstroke "heatstroke")
+
+(=>
+  (attribute ?ORGANISM Heatstroke)
+  (not
+    (attribute ?ORGANISM Hypothermia)))
+
+;; ===========================================================================
+;; 202. ICD-10 chapter XIX, T74 and T76: the same facts coded twice
+;; ===========================================================================
+;;
+;; Two categories with identical subdivisions -- neglect, physical abuse, sexual
+;; abuse, psychological abuse -- differing in one word of the title: T74 is
+;; confirmed and T76 is suspected.  Nothing about the patient distinguishes them.
+;;
+;; SO THE DISTINCTION IS NOT IN THE BODY AND CANNOT BE AN ATTRIBUTE OF ONE.  It
+;; is a fact about what the clinician knows, and this file already has the term
+;; for that: &%ICD10Coding from letter XVIII, the act of putting a code in a
+;; record, with the coder as its &%agent.  T74 and T76 are one finding and two
+;; coding acts, told apart by whether the coder &%knows the maltreatment happened
+;; or only holds it possible.  Letter XVIII built &%ICD10Coding to explain why a
+;; lump recoded on Tuesday is not a new lump; it turns out to be the only thing
+;; that can distinguish these two categories at all.
+
+(subclass Maltreatment Injuring)
+(subclass Maltreatment IntentionalProcess)
+(documentation Maltreatment EnglishWrittenLanguage "An &%Injuring that one
+&%Human does to another on purpose or by withholding care, ICD-10 T74 and T76.
+
+ICD-10 divides it four ways and the division is worth keeping: neglect is the
+one done by not acting, and the other three -- physical, sexual and
+psychological -- by acting.  Neglect is therefore the hardest of the four to
+state, because the agent's contribution to it is an omission, and the axioms
+below say only what the four have in common.
+
+SUMO had no term for it.  &%NonPsychoactiveSubstanceAbuse uses the word abuse in
+the other sense, of a substance misused rather than a person harmed, and is not
+a parent of this.")
+(termFormat EnglishWrittenLanguage Maltreatment "maltreatment")
+(termFormat EnglishWrittenLanguage Maltreatment "abuse")
+
+(=>
+  (and
+    (instance ?M Maltreatment)
+    (patient ?M ?VICTIM))
+  (instance ?VICTIM Human))
+
+(=>
+  (and
+    (instance ?M Maltreatment)
+    (agent ?M ?PERP))
+  (instance ?PERP Human))
+
+(=>
+  (and
+    (instance ?M Maltreatment)
+    (agent ?M ?PERP)
+    (patient ?M ?VICTIM))
+  (not
+    (equal ?PERP ?VICTIM)))
+
+(instance MaltreatmentInjury Injury)
+(documentation MaltreatmentInjury EnglishWrittenLanguage "The &%Injury a
+&%Maltreatment leaves, which is what T74 and T76 actually code.
+
+It is a single condition under two codes, and the pair below is the whole
+content of the distinction between them.")
+(termFormat EnglishWrittenLanguage MaltreatmentInjury "injury from maltreatment")
+
+(=>
+  (and
+    (attribute ?VICTIM MaltreatmentInjury)
+    (instance ?VICTIM Human))
+  (exists (?M)
+    (and
+      (instance ?M Maltreatment)
+      (patient ?M ?VICTIM))))
+
+;; T74: the coder knows it happened.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?VICTIM)
+    (codingFinding ?CODING MaltreatmentInjury)
+    (codingCode ?CODING "T74")
+    (agent ?CODING ?CODER))
+  (knows ?CODER
+    (exists (?M)
+      (and
+        (instance ?M Maltreatment)
+        (patient ?M ?VICTIM)))))
+
+;; T76: the coder does not know it happened, and holds it possible.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?VICTIM)
+    (codingFinding ?CODING MaltreatmentInjury)
+    (codingCode ?CODING "T76")
+    (agent ?CODING ?CODER))
+  (and
+    (not
+      (knows ?CODER
+        (exists (?M)
+          (and
+            (instance ?M Maltreatment)
+            (patient ?M ?VICTIM)))))
+    (modalAttribute
+      (exists (?M)
+        (and
+          (instance ?M Maltreatment)
+          (patient ?M ?VICTIM))) Possibility)))
+
+;; ===========================================================================
+;; 203. ICD-10 chapter XIX: the second pass
+;; ===========================================================================
+;;
+;; Seven claims the documentation above makes and the axioms did not yet carry.
+;; They are gathered here rather than beside their terms because each of them
+;; relates two of this chapter's terms, and a reader looking for what
+;; distinguishes the injuries of letter T from one another will want them
+;; together.
+
+;; T31 and T32: the ten bands, which &%burnSurfaceFraction's documentation
+;; promises and only &%precision can state.  A burn in the T31.1 band is one
+;; whose fraction lies between a tenth and a fifth, and the nine other codes
+;; are the same statement at nine other pairs of bounds.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?ORGANISM)
+    (codingCode ?CODING "T31.1")
+    (burnSurfaceFraction ?ORGANISM ?FRACTION))
+  (precision ?FRACTION 0.1 0.2))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?ORGANISM)
+    (codingCode ?CODING "T31.0")
+    (burnSurfaceFraction ?ORGANISM ?FRACTION))
+  (precision ?FRACTION 0.0 0.1))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?ORGANISM)
+    (codingCode ?CODING "T31.9")
+    (burnSurfaceFraction ?ORGANISM ?FRACTION))
+  (precision ?FRACTION 0.9 1.0))
+
+;; T33 against T34, which is the only boundary ICD-10 draws inside frostbite and
+;; the one the documentation calls the only one that matters: in T33 the skin
+;; alone is harmed, and in T34 the tissue is dead.  &%Necrosis was already in
+;; SUMO as a &%Killing, which is the right parent -- the cells are what dies.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?ORGANISM)
+    (codingFinding ?CODING Frostbite)
+    (codingCode ?CODING "T34"))
+  (exists (?NECROSIS ?TISSUE)
+    (and
+      (instance ?NECROSIS Necrosis)
+      (instance ?TISSUE Tissue)
+      (part ?TISSUE ?ORGANISM)
+      (patient ?NECROSIS ?TISSUE))))
+
+;; T58: how carbon monoxide kills, which is why it has a category to itself.  It
+;; occupies the &%Hemoglobin that &%Oxygen would occupy, so a patient may be full
+;; of blood and starved of air at once -- and that conjunction is the claim, since
+;; either half alone is true of other poisons.
+(=>
+  (and
+    (attribute ?ORGANISM ToxicEffect)
+    (instance ?INJURING Injuring)
+    (patient ?INJURING ?ORGANISM)
+    (injuringSubstance ?INJURING CarbonMonoxide)
+    (instance ?ORGANISM Organism))
+  (exists (?CO ?HB)
+    (and
+      (instance ?CO CarbonMonoxide)
+      (instance ?HB Hemoglobin)
+      (located ?HB ?ORGANISM)
+      (connected ?CO ?HB)
+      (not
+        (exists (?O2)
+          (and
+            (instance ?O2 Oxygen)
+            (connected ?O2 ?HB)))))))
+
+;; T66: radiation leaves no substance behind, which is what
+;; &%RadiationSickness's documentation says &%injuringSubstance cannot carry.
+;; Stated as the denial it is, because it is what separates this injury from
+;; every other in T51 to T65.
+(=>
+  (and
+    (attribute ?ORGANISM RadiationSickness)
+    (not
+      (attribute ?ORGANISM ToxicEffect))
+    (instance ?INJURING Injuring)
+    (patient ?INJURING ?ORGANISM))
+  (not
+    (exists (?SUBSTANCE)
+      (injuringSubstance ?INJURING ?SUBSTANCE))))
+
+;; T67: heatstroke is of the whole organism and a burn is of a part, which is the
+;; distinction the documentation draws and the reason the two are not one code.
+(=>
+  (and
+    (attribute ?ORGANISM Heatstroke)
+    (instance ?ORGANISM Organism))
+  (not
+    (exists (?PART ?INJURING)
+      (and
+        (instance ?PART BodyPart)
+        (part ?PART ?ORGANISM)
+        (instance ?INJURING Burning)
+        (patient ?INJURING ?PART)))))
+
+;; T36 to T50 against T51 to T65: a drug and a poison are told apart by what the
+;; substance was for and not by what it did, so the two conditions exclude one
+;; another on any one occasion even though the wound may be the same wound.
+(=>
+  (attribute ?ORGANISM AdverseDrugEffect)
+  (not
+    (attribute ?ORGANISM ToxicEffect)))
+
+;; ===========================================================================
+;; 204. ICD-10 chapter XIX, letter T: the code mappings
+;; ===========================================================================
+;;
+;; Seventy-three categories.  The dose trichotomy accounts for forty-five of
+;; them and maps to three terms, the toxic effects for fifteen and map to one,
+;; and the complications of medical care for ten and map to one -- so seventy
+;; of the seventy-three categories in this letter are covered by five terms, and
+;; the chapter is the clearest case in ICD-10 of a classification whose size is
+;; in its index rather than in its content.
+;;
+;; The drug and the substance are not in the mapping, because they are not in
+;; the condition: T36 and T46 are both &%DrugPoisoning and differ in the
+;; &%injuringSubstance of the particular &%Injuring, which no fact about a kind
+;; can carry.  That is the same decision letter S made for the body region and
+;; it is made for the same reason.
+
+(codeMapping ICD10CM "T15" ForeignBodyPresence)
+(codeMapping ICD10CM "T16" ForeignBodyPresence)
+(codeMapping ICD10CM "T17" ForeignBodyPresence)
+(codeMapping ICD10CM "T18" ForeignBodyPresence)
+(codeMapping ICD10CM "T19" ForeignBodyPresence)
+
+(codeMapping ICD10CM "T20" BurnInjury)
+(codeMapping ICD10CM "T21" BurnInjury)
+(codeMapping ICD10CM "T22" BurnInjury)
+(codeMapping ICD10CM "T23" BurnInjury)
+(codeMapping ICD10CM "T24" BurnInjury)
+(codeMapping ICD10CM "T25" BurnInjury)
+(codeMapping ICD10CM "T26" BurnInjury)
+(codeMapping ICD10CM "T27" BurnInjury)
+(codeMapping ICD10CM "T28" BurnInjury)
+(codeMapping ICD10CM "T30" BurnInjury)
+
+(codeMapping ICD10CM "T33" Frostbite)
+(codeMapping ICD10CM "T34" Frostbite)
+
+(codeMapping ICD10CM "T36" DrugPoisoning)
+(codeMapping ICD10CM "T36" AdverseDrugEffect)
+(codeMapping ICD10CM "T36" Underdosing)
+(codeMapping ICD10CM "T37" DrugPoisoning)
+(codeMapping ICD10CM "T37" AdverseDrugEffect)
+(codeMapping ICD10CM "T37" Underdosing)
+(codeMapping ICD10CM "T38" DrugPoisoning)
+(codeMapping ICD10CM "T38" AdverseDrugEffect)
+(codeMapping ICD10CM "T38" Underdosing)
+(codeMapping ICD10CM "T39" DrugPoisoning)
+(codeMapping ICD10CM "T39" AdverseDrugEffect)
+(codeMapping ICD10CM "T39" Underdosing)
+(codeMapping ICD10CM "T40" DrugPoisoning)
+(codeMapping ICD10CM "T40" AdverseDrugEffect)
+(codeMapping ICD10CM "T40" Underdosing)
+(codeMapping ICD10CM "T41" DrugPoisoning)
+(codeMapping ICD10CM "T41" AdverseDrugEffect)
+(codeMapping ICD10CM "T41" Underdosing)
+(codeMapping ICD10CM "T42" DrugPoisoning)
+(codeMapping ICD10CM "T42" AdverseDrugEffect)
+(codeMapping ICD10CM "T42" Underdosing)
+(codeMapping ICD10CM "T43" DrugPoisoning)
+(codeMapping ICD10CM "T43" AdverseDrugEffect)
+(codeMapping ICD10CM "T43" Underdosing)
+(codeMapping ICD10CM "T44" DrugPoisoning)
+(codeMapping ICD10CM "T44" AdverseDrugEffect)
+(codeMapping ICD10CM "T44" Underdosing)
+(codeMapping ICD10CM "T45" DrugPoisoning)
+(codeMapping ICD10CM "T45" AdverseDrugEffect)
+(codeMapping ICD10CM "T45" Underdosing)
+(codeMapping ICD10CM "T46" DrugPoisoning)
+(codeMapping ICD10CM "T46" AdverseDrugEffect)
+(codeMapping ICD10CM "T46" Underdosing)
+(codeMapping ICD10CM "T47" DrugPoisoning)
+(codeMapping ICD10CM "T47" AdverseDrugEffect)
+(codeMapping ICD10CM "T47" Underdosing)
+(codeMapping ICD10CM "T48" DrugPoisoning)
+(codeMapping ICD10CM "T48" AdverseDrugEffect)
+(codeMapping ICD10CM "T48" Underdosing)
+(codeMapping ICD10CM "T49" DrugPoisoning)
+(codeMapping ICD10CM "T49" AdverseDrugEffect)
+(codeMapping ICD10CM "T49" Underdosing)
+(codeMapping ICD10CM "T50" DrugPoisoning)
+(codeMapping ICD10CM "T50" AdverseDrugEffect)
+(codeMapping ICD10CM "T50" Underdosing)
+
+(codeMapping ICD10CM "T51" ToxicEffect)
+(codeMapping ICD10CM "T52" ToxicEffect)
+(codeMapping ICD10CM "T53" ToxicEffect)
+(codeMapping ICD10CM "T54" ToxicEffect)
+(codeMapping ICD10CM "T55" ToxicEffect)
+(codeMapping ICD10CM "T56" ToxicEffect)
+(codeMapping ICD10CM "T57" ToxicEffect)
+(codeMapping ICD10CM "T58" ToxicEffect)
+(codeMapping ICD10CM "T59" ToxicEffect)
+(codeMapping ICD10CM "T60" ToxicEffect)
+(codeMapping ICD10CM "T61" ToxicEffect)
+(codeMapping ICD10CM "T62" ToxicEffect)
+(codeMapping ICD10CM "T63" ToxicEffect)
+(codeMapping ICD10CM "T64" ToxicEffect)
+(codeMapping ICD10CM "T65" ToxicEffect)
+
+(codeMapping ICD10CM "T66" RadiationSickness)
+(codeMapping ICD10CM "T67" Heatstroke)
+(codeMapping ICD10CM "T68" Hypothermia)
+(codeMapping ICD10CM "T69" Hypothermia)
+(codeMapping ICD10CM "T71" Asphyxiation)
+
+(codeMapping ICD10CM "T74" MaltreatmentInjury)
+(codeMapping ICD10CM "T76" MaltreatmentInjury)
+
+(codeMapping ICD10CM "T78" AdverseDrugEffect)
+
+(codeMapping ICD10CM "T79" IatrogenicInjury)
+(codeMapping ICD10CM "T80" IatrogenicInjury)
+(codeMapping ICD10CM "T81" IatrogenicInjury)
+(codeMapping ICD10CM "T82" IatrogenicInjury)
+(codeMapping ICD10CM "T83" IatrogenicInjury)
+(codeMapping ICD10CM "T84" IatrogenicInjury)
+(codeMapping ICD10CM "T85" IatrogenicInjury)
+(codeMapping ICD10CM "T86" IatrogenicInjury)
+(codeMapping ICD10CM "T87" IatrogenicInjury)
+(codeMapping ICD10CM "T88" IatrogenicInjury)
+
+
+;; ===========================================================================
+;; 205. ICD-10 chapter XIX, T70: the injuries of pressure
+;; ===========================================================================
+;;
+;; One category, and the last of the letter to need a term.  It is grouped with
+;; heat and cold because the three are what the physical world does to a body
+;; without any substance passing into it, and it is separated from them because
+;; pressure injures in a way the other two do not: not by damaging the tissue it
+;; acts on, but by changing the volume of gas already inside the body.
+
+(instance Barotrauma Injury)
+(documentation Barotrauma EnglishWrittenLanguage "The &%Injury done by a change
+in the pressure of the surrounding air or water, ICD-10 T70, which divides it by
+the cavity that was hurt -- the ear in T70.0, the sinus in T70.1, the lung in
+T70.2 -- and by the decompression sickness of T70.3.
+
+WHAT INJURES IS THE GAS AND NOT THE PRESSURE, which is the point of the term and
+the reason it is not simply a crushing.  A &%BodyCavity holding air is a fixed
+volume at a fixed pressure; change the pressure outside it and the gas inside
+expands or contracts against tissue that cannot follow, so the harm is done by
+the body's own air.  That is why barotrauma is suffered only where there is a
+cavity, and why the categories are a list of cavities.")
+(termFormat EnglishWrittenLanguage Barotrauma "barotrauma")
+(termFormat EnglishWrittenLanguage Barotrauma "injury from pressure")
+
+(=>
+  (and
+    (attribute ?ORGANISM Barotrauma)
+    (instance ?ORGANISM Organism))
+  (exists (?CAVITY)
+    (and
+      (instance ?CAVITY BodyCavity)
+      (part ?CAVITY ?ORGANISM))))
+
+(codeMapping ICD10CM "T70" Barotrauma)
