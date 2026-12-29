@@ -24,7 +24,9 @@
 ;;
 ;;   2. ICD conflates an infection with the place it happens to be.  "Amebic
 ;;      liver abscess" (A06.4) and "Amebic lung abscess" (A06.5) are one
-;;      infection, &%Amebiasis, differing only in &%diseaseSite.
+;;      infection, &%Amebiasis, differing only in where it is -- which is
+;;      &%diseasePossibleSite and not &%diseaseSite, those two codes being
+;;      alternatives and not a pair every patient has.
 ;;
 ;;   3. Many ICD categories are residual buckets ("other ... not elsewhere
 ;;      classified") or placeholders ("unspecified").  These are artifacts of
@@ -143,8 +145,30 @@ causes or is associated with.")
 ?PART) means that the &%DiseaseOrSyndrome ?DISEASE damages &%AnatomicalStructures
 of the &%subclass ?PART: every &%Organism that has ?DISEASE has a part of that
 kind, and a &%PathologicProcess is &%located in it.  The site of a disease and
-its cause are independent: &%Amebiasis has the same &%diseasePathogen whether its
-site is the &%Colon, the &%Liver or the &%Lung.")
+its cause are independent: a disease has the same &%diseasePathogen wherever it
+strikes.
+
+THE RELATION IS UNIVERSAL AND SEVERAL FACTS OF IT CONJOIN.  Two &%diseaseSite
+facts for one disease say that every patient has a pathologic process at BOTH
+sites, which is right for a disease that damages two structures together -- the
+&%Lung and the &%Alveolus, the &%Kidney and the &%Nephron -- and wrong for one
+that strikes one site or another.
+
+THE SHARPEST CASE IS A SEX-SPECIFIC ORGAN.  The axiom below says the patient HAS
+a part of the kind named, so a &%diseaseSite fact giving &%Gonorrhea the
+&%Uterus says that every patient with gonorrhea has a uterus.  Nine conditions in this file asserted such a site
+beside a site that is not sex-specific; six of the nine were plainly wrong and
+are corrected, and the three that are right -- &%ObstructedLabor,
+&%Preeclampsia and the newborn affected by a placental complication -- are
+conditions a patient cannot have without the organ.  For that second case use
+&%diseasePossibleSite, of which this is a &%subrelation, so that a site stated
+here is also a possible site and the two relations are ordered the way
+&%diseaseProcess and &%processSymptom are.
+
+This documentation previously gave &%Amebiasis at the &%Colon, the &%Liver or
+the &%Lung as its own example, in a per-case reading the axiom below does not
+have; that sentence is what misled several later uses, and the amebiasis facts
+are now split between the two relations.")
 (termFormat EnglishWrittenLanguage diseaseSite "disease site")
 (format EnglishWrittenLanguage diseaseSite "%1 %n{doesn't} damage%p{s} the %2")
 
@@ -158,6 +182,55 @@ site is the &%Colon, the &%Liver or the &%Lung.")
       (part ?PART ?ORGANISM)
       (instance ?PROC PathologicProcess)
       (located ?PROC ?PART))))
+
+(instance diseasePossibleSite BinaryPredicate)
+(domain diseasePossibleSite 1 DiseaseOrSyndrome)
+(domainSubclass diseasePossibleSite 2 AnatomicalStructure)
+(documentation diseasePossibleSite EnglishWrittenLanguage "(&%diseasePossibleSite
+?DISEASE ?PART) means that the &%DiseaseOrSyndrome ?DISEASE may damage
+&%AnatomicalStructures of the &%subclass ?PART: a patient who has ?DISEASE has a
+part of that kind, and it is POSSIBLE that a &%PathologicProcess is &%located in
+it.  It is the weaker of the two site relations and &%diseaseSite is a
+&%subrelation of it, so a site that is certain is also a site that is possible.
+
+IT EXISTS BECAUSE SEVERAL &%diseaseSite FACTS CONJOIN.  That relation is
+universal over patients, so stating two sites of one disease says that every
+patient is damaged at both.  That is correct for a disease whose sites nest or
+go together -- the &%Lung and the &%Alveolus of a neonatal lung disease, the
+&%Kidney and the &%Nephron of a chronic nephropathy -- and false for the many
+conditions whose sites are ALTERNATIVES: a neoplasm category covering four
+organs is at one of them in any patient, and an infection that may reach the
+liver, the lung or the brain reaches none of them in most.
+
+The pair is ordered exactly as &%diseaseProcess and &%processSymptom are, which
+is the distinction this file already drew for processes and had not drawn for
+sites.  Where a disease has one site it is certainly at and others it may reach,
+state the first with &%diseaseSite and the rest with this.  &%Amebiasis has no
+site of the first kind: the commit that introduced this relation kept its
+&%Colon as certain, on the ground that the organism is swallowed and emerges
+there in every case, and that conflated the INFECTION with the DISEASE.  A
+patient coded A06.4, an amebic abscess of the &%Liver, need have no lesion of
+the colon at all, so the colon is a possible site like the other four.
+
+The modality is &%Possibility and not a frequency.  &%diseaseSymptomFrequency
+carries proportions where they are known, and nothing here should be read as
+saying a possible site is a likely one.")
+(termFormat EnglishWrittenLanguage diseasePossibleSite "disease possible site")
+(format EnglishWrittenLanguage diseasePossibleSite "%1 %n{doesn't} may damage the %2")
+(subrelation diseaseSite diseasePossibleSite)
+
+(=>
+  (and
+    (diseasePossibleSite ?DISEASE ?PARTTYPE)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (exists (?PART ?PROC)
+      (and
+        (instance ?PART ?PARTTYPE)
+        (part ?PART ?ORGANISM)
+        (instance ?PROC PathologicProcess)
+        (located ?PROC ?PART))) Possibility))
+
 
 (instance diseaseProcess BinaryPredicate)
 (domain diseaseProcess 1 DiseaseOrSyndrome)
@@ -183,6 +256,23 @@ and so a &%PhysiologicProcess, and SUMO holds the two disjoint.")
     (and
       (instance ?P ?PROCESS)
       (experiencer ?P ?ORGANISM))))
+
+;; &%processSymptom is declared in Medicine.kif with documentation and no axiom,
+;; so its 263 facts asserted nothing that could be derived.  This gives it the
+;; content its documentation claims -- "a possible manifestation" -- in the form
+;; &%diseasePossibleSite uses for the same modality, and the pair above and below
+;; is then the process counterpart of the two site relations.  The axiom is
+;; written here rather than in Medicine.kif because this file already extends
+;; that relation, declaring &%pathologicSymptom a &%subrelation of it.
+(=>
+  (and
+    (processSymptom ?DISEASE ?PROCESS)
+    (attribute ?ORGANISM ?DISEASE))
+  (modalAttribute
+    (exists (?P)
+      (and
+        (instance ?P ?PROCESS)
+        (experiencer ?P ?ORGANISM))) Possibility))
 
 (instance diseaseVector BinaryPredicate)
 (domain diseaseVector 1 DiseaseOrSyndrome)
@@ -2384,7 +2474,15 @@ place.")
 ;; acute against chronic -- which belongs to the case and is written with
 ;; &%conditionCourse, and the rest are sites, which this term now carries: the
 ;; &%Brain and the &%Skin are added beside the &%Colon, &%Liver and &%Lung it
-;; already had.  No new term is minted for any of them, and the criterion is
+;; already had.  ALL FIVE ARE &%diseasePossibleSite: five
+;; &%diseaseSite facts would have said that every patient is damaged in all
+;; five places.  The commit that introduced that relation kept the colon as
+;; certain and that was wrong -- it conflated the infection with the disease,
+;; and a patient coded A06.4 for an abscess of the liver need have no lesion of
+;; the colon.  The four processes go the same way, to &%processSymptom: A06.2 is
+;; AMEBIC NONDYSENTERIC COLITIS, so the classification itself says that colitis
+;; without dysentery is one of these, and nine infections in ten cause no
+;; illness at all.  No new term is minted for any of them, and the criterion is
 ;; section 237's: a site earns a term only when something is true of every case
 ;; at that site beyond the location, and nothing is.
 
@@ -2402,15 +2500,15 @@ illness at all.")
 (codeMapping ICD10CM "A064" Amebiasis)
 (codeMapping ICD10CM "A065" Amebiasis)
 (diseasePathogen Amebiasis EntamoebaHistolytica)
-(diseaseSite Amebiasis Colon)
-(diseaseSite Amebiasis Liver)
-(diseaseSite Amebiasis Lung)
-(diseaseSite Amebiasis Brain)
-(diseaseSite Amebiasis Skin)
-(diseaseProcess Amebiasis Colitis)
-(diseaseProcess Amebiasis Dysentery)
-(diseaseProcess Amebiasis Ulceration)
-(diseaseProcess Amebiasis AbscessFormation)
+(diseasePossibleSite Amebiasis Colon)
+(diseasePossibleSite Amebiasis Liver)
+(diseasePossibleSite Amebiasis Lung)
+(diseasePossibleSite Amebiasis Brain)
+(diseasePossibleSite Amebiasis Skin)
+(processSymptom Amebiasis Colitis)
+(processSymptom Amebiasis Dysentery)
+(processSymptom Amebiasis Ulceration)
+(processSymptom Amebiasis AbscessFormation)
 (diseaseTransmission Amebiasis FecalOralTransmission)
 (diseaseTransmission Amebiasis IngestionTransmission)
 (diseaseIncubation Amebiasis
@@ -2585,10 +2683,9 @@ nearly always fatal untreated, and in a third of adults it also inflames the
 (codeMapping ICD10CM "A21" Tularemia)
 (instance Tularemia ZoonoticDisease)
 (diseasePathogen Tularemia FrancisellaTularensis)
-(diseaseSite Tularemia LymphNode)
-(diseaseSite Tularemia Skin)
-(diseaseProcess Tularemia Lymphadenitis)
-(diseaseProcess Tularemia Ulceration)
+;; The lymph node, the skin, the lymphadenitis and the ulceration were stated
+;; here of every case and are true only of the forms with a portal in the skin
+;; or the eye.  Section 255 gives them to those forms.
 (diseaseProcess Tularemia GranulomaFormation)
 (diseaseVector Tularemia Tick)
 (diseaseTransmission Tularemia DirectContactTransmission)
@@ -2605,8 +2702,8 @@ nearly always fatal untreated, and in a third of adults it also inflames the
 (instance Anthrax ZoonoticDisease)
 (diseasePathogen Anthrax BacillusAnthracis)
 (diseaseToxin Anthrax AnthraxToxin)
-(diseaseSite Anthrax Skin)
-(diseaseProcess Anthrax Ulceration)
+;; The skin and the ulceration were stated here of every case and are true
+;; only of the cutaneous form.  Section 254 gives them to &%CutaneousAnthrax.
 (diseaseProcess Anthrax Necrosis)
 (diseaseTransmission Anthrax DirectContactTransmission)
 (diseaseTransmission Anthrax InhalationTransmission)
@@ -2622,9 +2719,9 @@ nearly always fatal untreated, and in a third of adults it also inflames the
 (codeMapping ICD10CM "A23" Brucellosis)
 (instance Brucellosis ZoonoticDisease)
 (diseasePathogen Brucellosis BrucellaBacterium)
-(diseaseSite Brucellosis Liver)
-(diseaseSite Brucellosis Spleen)
-(diseaseSite Brucellosis Bone)
+(diseasePossibleSite Brucellosis Liver)
+(diseasePossibleSite Brucellosis Spleen)
+(diseasePossibleSite Brucellosis Bone)
 (diseaseProcess Brucellosis GranulomaFormation)
 (diseaseTransmission Brucellosis IngestionTransmission)
 (diseaseTransmission Brucellosis DirectContactTransmission)
@@ -2635,17 +2732,17 @@ nearly always fatal untreated, and in a third of adults it also inflames the
 (codeMapping ICD10CM "A240" Glanders)
 (instance Glanders ZoonoticDisease)
 (diseasePathogen Glanders BurkholderiaMallei)
-(diseaseSite Glanders Lung)
-(diseaseSite Glanders Skin)
+(diseasePossibleSite Glanders Lung)
+(diseasePossibleSite Glanders Skin)
 (diseaseProcess Glanders Ulceration)
 (diseaseTransmission Glanders DirectContactTransmission)
 (diseaseTransmission Glanders InhalationTransmission)
 
 (codeMapping ICD10CM "A241" Melioidosis)
 (diseasePathogen Melioidosis BurkholderiaPseudomallei)
-(diseaseSite Melioidosis Lung)
-(diseaseSite Melioidosis Liver)
-(diseaseSite Melioidosis Spleen)
+(diseasePossibleSite Melioidosis Lung)
+(diseasePossibleSite Melioidosis Liver)
+(diseasePossibleSite Melioidosis Spleen)
 (diseaseProcess Melioidosis AbscessFormation)
 (diseaseTransmission Melioidosis WoundTransmission)
 (diseaseTransmission Melioidosis InhalationTransmission)
@@ -2665,23 +2762,23 @@ organism swallowed in contaminated milk causes the same illness without any
 bite.")
 (termFormat EnglishWrittenLanguage RatBiteFever "rat-bite fever")
 (codeMapping ICD10CM "A25" RatBiteFever)
-(diseasePathogen RatBiteFever StreptobacillusMoniliformis)
-(diseaseSite RatBiteFever Skin)
-(diseaseSite RatBiteFever BodyJoint)
-(diseaseProcess RatBiteFever Ulceration)
+;; The pathogen, the skin, the joints, the ulceration, the joint pain and the
+;; route by swallowing were stated here of every case.  Each is true of one of
+;; the two organisms' illnesses and not of the other, and section 257 gives each
+;; to &%Spirillosis or &%Streptobacillosis.  The incubation is widened to cover
+;; both, and the rule below, which said every case followed a rodent's bite, is
+;; narrowed to the form that always does.
 (diseaseTransmission RatBiteFever AnimalBiteTransmission)
 (diseaseTransmission RatBiteFever WoundTransmission)
-(diseaseTransmission RatBiteFever IngestionTransmission)
 (diseaseSymptom RatBiteFever Fever)
-(diseaseSymptom RatBiteFever JointPain)
 (diseaseIncubation RatBiteFever
   (MeasureFn 2 DayDuration)
-  (MeasureFn 10 DayDuration))
+  (MeasureFn 21 DayDuration))
 
 (=>
   (and
-    (attribute ?O RatBiteFever)
-    (diseaseTransmission RatBiteFever AnimalBiteTransmission))
+    (attribute ?O Spirillosis)
+    (diseaseTransmission Spirillosis AnimalBiteTransmission))
   (exists (?I ?R)
     (and
       (instance ?I Injuring)
@@ -2717,12 +2814,12 @@ broken skin.  Most cases are a fever with severe pain in the calves; in the
 severe form the &%Liver and the &%Kidney both fail and blood leaks into the
 &%Lung.")
 (termFormat EnglishWrittenLanguage Leptospirosis "leptospirosis")
-(termFormat EnglishWrittenLanguage Leptospirosis "Weil's disease")
 (codeMapping ICD10CM "A27" Leptospirosis)
 (diseasePathogen Leptospirosis Leptospira)
-(diseaseSite Leptospirosis Liver)
-(diseaseSite Leptospirosis Kidney)
-(diseaseSite Leptospirosis Lung)
+;; The liver, the kidney and the lung were stated here of every case, with the
+;; name Weil's disease, and all four belong to the severe form.  Section 258
+;; gives the name, the liver and the kidney to &%WeilsDisease and restates the
+;; lung as a possibility.
 (diseaseProcess Leptospirosis Vasculitis)
 (diseaseTransmission Leptospirosis DirectContactTransmission)
 (diseaseSymptom Leptospirosis Fever)
@@ -2832,8 +2929,8 @@ mother to pass for influenza can kill the fetus.  In others it reaches the
 (codeMapping ICD10CM "A32" Listeriosis)
 (diseasePathogen Listeriosis ListeriaMonocytogenes)
 (diseaseSite Listeriosis SmallIntestine)
-(diseaseSite Listeriosis Meninges)
-(diseaseSite Listeriosis Placenta)
+(diseasePossibleSite Listeriosis Meninges)
+(diseasePossibleSite Listeriosis Placenta)
 (diseaseProcess Listeriosis Meningitis)
 (diseaseTransmission Listeriosis FoodborneTransmission)
 (diseaseTransmission Listeriosis IngestionTransmission)
@@ -3203,9 +3300,9 @@ the nose and bowed shins.  Treating the mother prevents all of it.")
 (codeMapping ICD10CM "A54" Gonorrhea)
 (instance Gonorrhea SexuallyTransmittedDisease)
 (diseasePathogen Gonorrhea NeisseriaGonorrhoeae)
-(diseaseSite Gonorrhea Urethra)
-(diseaseSite Gonorrhea Uterus)
-(diseaseSite Gonorrhea Conjunctiva)
+(diseasePossibleSite Gonorrhea Urethra)
+(diseasePossibleSite Gonorrhea Uterus)
+(diseasePossibleSite Gonorrhea Conjunctiva)
 (diseaseProcess Gonorrhea Inflammation)
 (diseaseProcess Gonorrhea Scarring)
 (diseaseTransmission Gonorrhea SexualTransmission)
@@ -3253,8 +3350,8 @@ sign may be an inability to conceive.")
 (termFormat EnglishWrittenLanguage ChlamydialInfection "chlamydia")
 (codeMapping ICD10CM "A56" ChlamydialInfection)
 (diseasePathogen ChlamydialInfection ChlamydiaTrachomatis)
-(diseaseSite ChlamydialInfection Urethra)
-(diseaseSite ChlamydialInfection Uterus)
+(diseasePossibleSite ChlamydialInfection Urethra)
+(diseasePossibleSite ChlamydialInfection Uterus)
 (diseaseProcess ChlamydialInfection Inflammation)
 (diseaseProcess ChlamydialInfection Scarring)
 (diseaseTransmission ChlamydialInfection SexualTransmission)
@@ -3315,9 +3412,9 @@ it have no symptoms.")
 (termFormat EnglishWrittenLanguage Trichomoniasis "trichomoniasis")
 (codeMapping ICD10CM "A59" Trichomoniasis)
 (diseasePathogen Trichomoniasis TrichomonasVaginalis)
-(diseaseSite Trichomoniasis Vagina)
-(diseaseSite Trichomoniasis Urethra)
-(diseaseProcess Trichomoniasis Inflammation)
+(diseasePossibleSite Trichomoniasis Vagina)
+(diseasePossibleSite Trichomoniasis Urethra)
+(processSymptom Trichomoniasis Inflammation)
 (diseaseTransmission Trichomoniasis SexualTransmission)
 (diseaseIncubation Trichomoniasis
   (MeasureFn 5 DayDuration)
@@ -3968,8 +4065,8 @@ is the only mosquito-borne virus of its kind that also passes by
 (termFormat EnglishWrittenLanguage ZikaFever "Zika fever")
 (codeMapping ICD10CM "A925" ZikaFever)
 (diseasePathogen ZikaFever ZikaVirus)
-(diseaseSite ZikaFever Brain)
-(diseaseSite ZikaFever Placenta)
+(diseasePossibleSite ZikaFever Brain)
+(diseasePossibleSite ZikaFever Placenta)
 (diseaseProcess ZikaFever Necrosis)
 (diseaseVector ZikaFever Mosquito)
 (diseaseTransmission ZikaFever SexualTransmission)
@@ -7257,8 +7354,8 @@ primary site and they lie side by side in the chest.")
 (diseaseNeoplasm MediastinalCancer MalignantNeoplasm)
 (subAttribute MediastinalCancer Cancer)
 (diseaseSite MediastinalCancer Mediastinum)
-(diseaseSite MediastinalCancer Heart)
-(diseaseSite MediastinalCancer Pleura)
+(diseasePossibleSite MediastinalCancer Heart)
+(diseasePossibleSite MediastinalCancer Pleura)
 
 (instance BoneCancer DiseaseOrSyndrome)
 (documentation BoneCancer EnglishWrittenLanguage "A &%Cancer of &%Bone or of &%Cartilage: an &%Osteosarcoma, which lays down
@@ -7313,8 +7410,8 @@ and the growth are never present together.")
 (codeMapping ICD10CM "C45" Mesothelioma)
 (diseaseNeoplasm Mesothelioma MesothelialNeoplasm)
 (subAttribute Mesothelioma Cancer)
-(diseaseSite Mesothelioma Pleura)
-(diseaseSite Mesothelioma Peritoneum)
+(diseasePossibleSite Mesothelioma Pleura)
+(diseasePossibleSite Mesothelioma Peritoneum)
 (diseaseCarcinogen Mesothelioma Asbestos)
 
 (instance KaposiSarcoma DiseaseOrSyndrome)
@@ -7349,7 +7446,7 @@ is large before it is found.")
 (diseaseNeoplasm PeritonealCancer MalignantNeoplasm)
 (subAttribute PeritonealCancer Cancer)
 (diseaseSite PeritonealCancer Peritoneum)
-(diseaseSite PeritonealCancer Retroperitoneum)
+(diseasePossibleSite PeritonealCancer Retroperitoneum)
 
 (instance SoftTissueSarcoma DiseaseOrSyndrome)
 (documentation SoftTissueSarcoma EnglishWrittenLanguage "A &%Cancer of &%SoftTissue consisting in a &%Sarcoma: a growth of
@@ -7632,9 +7729,9 @@ cell of origin secretes.")
 (codeMapping ICD10CM "C7A" MalignantNeuroendocrineTumor)
 (diseaseNeoplasm MalignantNeuroendocrineTumor NeuroendocrineNeoplasm)
 (subAttribute MalignantNeuroendocrineTumor Cancer)
-(diseaseSite MalignantNeuroendocrineTumor SmallIntestine)
-(diseaseSite MalignantNeuroendocrineTumor Lung)
-(diseaseSite MalignantNeuroendocrineTumor Pancreas)
+(diseasePossibleSite MalignantNeuroendocrineTumor SmallIntestine)
+(diseasePossibleSite MalignantNeuroendocrineTumor Lung)
+(diseasePossibleSite MalignantNeuroendocrineTumor Pancreas)
 
 (instance SecondaryLymphNodeNeoplasm DiseaseOrSyndrome)
 (documentation SecondaryLymphNodeNeoplasm EnglishWrittenLanguage "A &%Cancer in a &%LymphNode that began elsewhere: the growth reached the
@@ -7943,9 +8040,9 @@ of chapter A.")
 (termFormat EnglishWrittenLanguage UpperDigestiveCarcinomaInSitu "carcinoma in situ of the upper digestive tract")
 (codeMapping ICD10CM "D00" UpperDigestiveCarcinomaInSitu)
 (diseaseNeoplasm UpperDigestiveCarcinomaInSitu CarcinomaInSitu)
-(diseaseSite UpperDigestiveCarcinomaInSitu Mouth)
-(diseaseSite UpperDigestiveCarcinomaInSitu Esophagus)
-(diseaseSite UpperDigestiveCarcinomaInSitu Stomach)
+(diseasePossibleSite UpperDigestiveCarcinomaInSitu Mouth)
+(diseasePossibleSite UpperDigestiveCarcinomaInSitu Esophagus)
+(diseasePossibleSite UpperDigestiveCarcinomaInSitu Stomach)
 
 (instance RespiratoryCarcinomaInSitu DiseaseOrSyndrome)
 (documentation RespiratoryCarcinomaInSitu EnglishWrittenLanguage "A &%CarcinomaInSitu of the &%MiddleEar or of the airway: the &%Larynx, a
@@ -7956,10 +8053,10 @@ ear with the respiratory tract as it does at C30 and D14, because the
 (termFormat EnglishWrittenLanguage RespiratoryCarcinomaInSitu "carcinoma in situ of the respiratory system")
 (codeMapping ICD10CM "D02" RespiratoryCarcinomaInSitu)
 (diseaseNeoplasm RespiratoryCarcinomaInSitu CarcinomaInSitu)
-(diseaseSite RespiratoryCarcinomaInSitu MiddleEar)
-(diseaseSite RespiratoryCarcinomaInSitu Larynx)
-(diseaseSite RespiratoryCarcinomaInSitu Bronchus)
-(diseaseSite RespiratoryCarcinomaInSitu Lung)
+(diseasePossibleSite RespiratoryCarcinomaInSitu MiddleEar)
+(diseasePossibleSite RespiratoryCarcinomaInSitu Larynx)
+(diseasePossibleSite RespiratoryCarcinomaInSitu Bronchus)
+(diseasePossibleSite RespiratoryCarcinomaInSitu Lung)
 
 (instance MelanomaInSitu DiseaseOrSyndrome)
 (documentation MelanomaInSitu EnglishWrittenLanguage "A &%MelanocyticNeoplasmInSitu of the &%Skin: the growth a &%Melanoma is
@@ -8287,8 +8384,8 @@ over eleven categories and which ICD-10 collapses here into one.")
 (termFormat EnglishWrittenLanguage OralBenignTumor "benign tumor of the mouth and pharynx")
 (codeMapping ICD10CM "D10" OralBenignTumor)
 (diseaseNeoplasm OralBenignTumor BenignEpithelialNeoplasm)
-(diseaseSite OralBenignTumor Mouth)
-(diseaseSite OralBenignTumor Pharynx)
+(diseasePossibleSite OralBenignTumor Mouth)
+(diseasePossibleSite OralBenignTumor Pharynx)
 
 (instance SalivaryGlandBenignTumor DiseaseOrSyndrome)
 (documentation SalivaryGlandBenignTumor EnglishWrittenLanguage "An &%Adenoma of a &%SalivaryGland, ICD-10 D11.  The gland secretes, so the
@@ -8309,9 +8406,9 @@ nothing here can state what a growth may become.")
 (termFormat EnglishWrittenLanguage ColorectalBenignTumor "benign tumor of the colon, rectum or anus")
 (codeMapping ICD10CM "D12" ColorectalBenignTumor)
 (diseaseNeoplasm ColorectalBenignTumor Adenoma)
-(diseaseSite ColorectalBenignTumor Colon)
-(diseaseSite ColorectalBenignTumor Rectum)
-(diseaseSite ColorectalBenignTumor Anus)
+(diseasePossibleSite ColorectalBenignTumor Colon)
+(diseasePossibleSite ColorectalBenignTumor Rectum)
+(diseasePossibleSite ColorectalBenignTumor Anus)
 
 (instance RespiratoryBenignTumor DiseaseOrSyndrome)
 (documentation RespiratoryBenignTumor EnglishWrittenLanguage "A &%BenignEpithelialNeoplasm of the &%MiddleEar, the &%Larynx, a &%Bronchus
@@ -8320,10 +8417,10 @@ exactly as D02 and C30 do.")
 (termFormat EnglishWrittenLanguage RespiratoryBenignTumor "benign tumor of the respiratory system")
 (codeMapping ICD10CM "D14" RespiratoryBenignTumor)
 (diseaseNeoplasm RespiratoryBenignTumor BenignEpithelialNeoplasm)
-(diseaseSite RespiratoryBenignTumor MiddleEar)
-(diseaseSite RespiratoryBenignTumor Larynx)
-(diseaseSite RespiratoryBenignTumor Bronchus)
-(diseaseSite RespiratoryBenignTumor Lung)
+(diseasePossibleSite RespiratoryBenignTumor MiddleEar)
+(diseasePossibleSite RespiratoryBenignTumor Larynx)
+(diseasePossibleSite RespiratoryBenignTumor Bronchus)
+(diseasePossibleSite RespiratoryBenignTumor Lung)
 
 (instance BoneBenignTumor DiseaseOrSyndrome)
 (documentation BoneBenignTumor EnglishWrittenLanguage "A &%BenignOsseousNeoplasm or a &%BenignCartilaginousNeoplasm, ICD-10 D16.
@@ -8365,8 +8462,8 @@ malignant counterpart is &%Mesothelioma.")
 (termFormat EnglishWrittenLanguage MesothelialBenignTumor "benign tumor of mesothelial tissue")
 (codeMapping ICD10CM "D19" MesothelialBenignTumor)
 (diseaseNeoplasm MesothelialBenignTumor BenignMesothelialNeoplasm)
-(diseaseSite MesothelialBenignTumor Pleura)
-(diseaseSite MesothelialBenignTumor Peritoneum)
+(diseasePossibleSite MesothelialBenignTumor Pleura)
+(diseasePossibleSite MesothelialBenignTumor Peritoneum)
 (relatedInternalConcept MesothelialBenignTumor Mesothelioma)
 
 (instance PeritonealBenignTumor DiseaseOrSyndrome)
@@ -8377,7 +8474,7 @@ malignant counterpart is &%Mesothelioma.")
 (codeMapping ICD10CM "D20" PeritonealBenignTumor)
 (diseaseNeoplasm PeritonealBenignTumor BenignMesenchymalNeoplasm)
 (diseaseSite PeritonealBenignTumor Peritoneum)
-(diseaseSite PeritonealBenignTumor Retroperitoneum)
+(diseasePossibleSite PeritonealBenignTumor Retroperitoneum)
 (relatedInternalConcept PeritonealBenignTumor PeritonealCancer)
 
 (instance MelanocyticNevus DiseaseOrSyndrome)
@@ -8429,9 +8526,9 @@ and C60; this chapter gives the benign growths of all three one.")
 (termFormat EnglishWrittenLanguage MaleGenitalBenignTumor "benign tumor of a male genital organ")
 (codeMapping ICD10CM "D29" MaleGenitalBenignTumor)
 (diseaseNeoplasm MaleGenitalBenignTumor BenignEpithelialNeoplasm)
-(diseaseSite MaleGenitalBenignTumor Prostate)
-(diseaseSite MaleGenitalBenignTumor Testis)
-(diseaseSite MaleGenitalBenignTumor Penis)
+(diseasePossibleSite MaleGenitalBenignTumor Prostate)
+(diseasePossibleSite MaleGenitalBenignTumor Testis)
+(diseasePossibleSite MaleGenitalBenignTumor Penis)
 
 (instance UrinaryBenignTumor DiseaseOrSyndrome)
 (documentation UrinaryBenignTumor EnglishWrittenLanguage "A &%BenignEpithelialNeoplasm of the &%Kidney, the &%RenalPelvis, a &%Ureter
@@ -8441,10 +8538,10 @@ of it.")
 (termFormat EnglishWrittenLanguage UrinaryBenignTumor "benign tumor of a urinary organ")
 (codeMapping ICD10CM "D30" UrinaryBenignTumor)
 (diseaseNeoplasm UrinaryBenignTumor BenignEpithelialNeoplasm)
-(diseaseSite UrinaryBenignTumor Kidney)
-(diseaseSite UrinaryBenignTumor RenalPelvis)
-(diseaseSite UrinaryBenignTumor Ureter)
-(diseaseSite UrinaryBenignTumor Bladder)
+(diseasePossibleSite UrinaryBenignTumor Kidney)
+(diseasePossibleSite UrinaryBenignTumor RenalPelvis)
+(diseasePossibleSite UrinaryBenignTumor Ureter)
+(diseasePossibleSite UrinaryBenignTumor Bladder)
 
 (instance EyeBenignTumor DiseaseOrSyndrome)
 (documentation EyeBenignTumor EnglishWrittenLanguage "A &%BenignEpithelialNeoplasm of the &%Eye or the tissues around it, ICD-10
@@ -8473,8 +8570,8 @@ The growth is of &%GlialCells rather than of &%NerveCells, as the malignant
 (termFormat EnglishWrittenLanguage BrainBenignTumor "benign tumor of the brain")
 (codeMapping ICD10CM "D33" BrainBenignTumor)
 (diseaseNeoplasm BrainBenignTumor BenignGlialNeoplasm)
-(diseaseSite BrainBenignTumor Brain)
-(diseaseSite BrainBenignTumor SpinalCord)
+(diseasePossibleSite BrainBenignTumor Brain)
+(diseasePossibleSite BrainBenignTumor SpinalCord)
 (relatedInternalConcept BrainBenignTumor BrainCancer)
 
 (instance ThyroidBenignTumor DiseaseOrSyndrome)
@@ -22186,13 +22283,55 @@ recurs decades later when it is not.")
 (instance Osteonecrosis DiseaseOrSyndrome)
 (documentation Osteonecrosis EnglishWrittenLanguage "The condition of &%Bone
 that has died for want of a blood supply, ICD-10 M87 and 217 codes.  Chapter
-IX's &%Ischemia is the mechanism and &%Necrosis is the result, and the sites it
-occurs at are decided entirely by anatomy: the head of the &%Femur, the
-scaphoid of the wrist and the head of the &%Humerus are each fed by a single
-vessel that enters at one point, so one interruption kills the whole of them.
+IX's &%Ischemia is the mechanism and &%Necrosis is the result, and the first
+axiom below says so with &%causes rather than leaving the two as unrelated
+&%diseaseProcesses: in this condition the ischemia is not merely present with
+the necrosis, it produces it, which is what distinguishes M87 from every other
+way a bone can die.
+
+The sites it occurs at are decided entirely by anatomy.  The &%FemoralHead, the
+&%ScaphoidBone of the wrist and the &%HumeralHead are each fed by a single
+vessel that enters at one point, so one interruption kills the whole of them,
+and the three &%suppliesBlood facts below name those vessels from arteries.kif:
+the &%MedialFemoralCircumflexArtery, the &%PosteriorHumeralCircumflexArtery and
+the &%DorsalCarpalBranchOfRadialArtery.  Beside each is a closure axiom saying
+that every artery supplying the part is &%connected to one of that kind, which
+is how single-source supply is stated without counting vessels: &%KappaFn
+cardinality is not provable with this prover, and a closure is.  The axiom needs
+no exception for the named vessel itself because &%connected is a
+&%ReflexiveRelation, and it is not vacuous because &%connected is not transitive
+-- being connected to a medial femoral circumflex artery means sharing a
+boundary with one, which is what being its branch amounts to.
+
+The consequent is deliberately NOT &%connectedBodyPartTypes, which is the
+relation arteries.kif states the arterial tree with.  That relation takes a
+&%subclass of &%Organism as its third argument and every one of the 409 facts
+in the knowledge base that passes it &%Human is reported as a domain mismatch,
+although (subclass Human Organism) is a theorem from Merge.kif in under half a
+second.  The facts are right and the check does not compute the transitive
+closure; a new axiom should not add to a count that is used as a tripwire.
+
+A fourth group of axioms says what the single supply MEANS: an &%Ischemia of one
+of these three parts is sufficient for the condition, which is the difference
+between a vessel with collaterals and a vessel without.
+
+The scaphoid is the exception and is written one level up.  Its distal tubercle
+takes the &%SuperficialPalmarBranchOfTheRadialArtery as well, so the part with
+no supply of its own is the proximal pole rather than the whole bone; SUMO has
+no term for the pole, so the closure is asserted of the &%RadialArtery, which
+both branches come from and which is where the claim is true of the whole bone.
+
 The bone does not hurt while it is dying; it hurts when the dead bone collapses
-under load, which is months later and is the point at which the joint above it
-is lost.")
+under load, which is months later.  Those are the second and third axioms, and
+they are a pair: the &%Necrosis causes no &%Pain and the &%Breaking of the
+necrotic bone causes it.  The absence is asserted because the absence of a fact
+says nothing, and a painless lesion is the whole reason this condition presents
+late.
+
+NOT FORMALIZED: that the joint above the collapsed bone is lost.  SUMO has no
+term for an anatomical joint -- &%JointPain is a &%DiseaseOrSyndrome and the
+MechanicalJoint of Cars.kif is a machine part -- so the claim is left in prose
+rather than written against a term that does not mean it.")
 (termFormat EnglishWrittenLanguage Osteonecrosis "osteonecrosis")
 (termFormat EnglishWrittenLanguage Osteonecrosis "avascular necrosis")
 (codeMapping ICD10CM "M87" Osteonecrosis)
@@ -22201,18 +22340,184 @@ is lost.")
 (diseaseFragility Osteonecrosis Bone)
 (diseaseSite Osteonecrosis Bone)
 ;; The sites the documentation names, each fed by a single vessel entering
-;; at one point, which is why one interruption kills the whole of them.
-(diseaseSite Osteonecrosis Femur)
-(diseaseSite Osteonecrosis Humerus)
+;; at one point, which is why one interruption kills the whole of them.  They
+;; are &%diseasePossibleSite and not &%diseaseSite: a patient has one of them
+;; and not both, and the drug-induced osteonecrosis of the jaw at M87.18 has
+;; neither.  The &%Bone above is the universal site and stays.
+(diseasePossibleSite Osteonecrosis Femur)
+(diseasePossibleSite Osteonecrosis Humerus)
 
 (=>
   (attribute ?ORG Osteonecrosis)
-  (exists (?B ?N)
+  (exists (?B ?N ?I)
     (and
       (instance ?B Bone)
       (part ?B ?ORG)
       (instance ?N Necrosis)
-      (located ?N ?B))))
+      (located ?N ?B)
+      (instance ?I Ischemia)
+      (located ?I ?B)
+      (causes ?I ?N))))
+
+;; The bone does not hurt while it is dying.  Asserted, because the absence of
+;; a fact says nothing, and this is why the condition presents months late.
+(=>
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (instance ?N Necrosis)
+    (instance ?B Bone)
+    (part ?B ?ORG)
+    (located ?N ?B))
+  (not
+    (exists (?P)
+      (and
+        (instance ?P Pain)
+        (experiencer ?P ?ORG)
+        (causes ?N ?P)))))
+
+;; It hurts when the dead bone collapses under load.  The pair of axioms is the
+;; content of the condition's natural history: the same patient, the same bone,
+;; no pain from the dying and pain from the breaking.
+(=>
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (instance ?N Necrosis)
+    (instance ?B Bone)
+    (part ?B ?ORG)
+    (located ?N ?B)
+    (instance ?BREAK Breaking)
+    (patient ?BREAK ?B))
+  (exists (?P)
+    (and
+      (instance ?P Pain)
+      (experiencer ?P ?ORG)
+      (causes ?BREAK ?P))))
+
+;; The anatomy the documentation turns on.  SUMO names the femur and the
+;; humerus but not their heads, and the head is the part that dies: the shaft of
+;; a femur has a nutrient artery and a periosteal supply and survives the loss of
+;; either, while the head has one vessel.  Note the name hazard -- Anatomy.kif's
+;; &%HeadBone is a bone OF the head, which is the opposite reading.
+(subclass FemoralHead BodyPart)
+(documentation FemoralHead EnglishWrittenLanguage "The proximal end of a
+&%Femur, the ball of the hip.  It is declared because it, and not the whole
+bone, is what &%Osteonecrosis kills at ICD-10 M87.05: it is fed by the
+&%MedialFemoralCircumflexArtery alone and has no collateral supply, so an
+interruption of that one vessel necroses all of it.")
+(termFormat EnglishWrittenLanguage FemoralHead "femoral head")
+(termFormat EnglishWrittenLanguage FemoralHead "head of the femur")
+
+(=>
+  (instance ?HEAD FemoralHead)
+  (exists (?F)
+    (and
+      (instance ?F Femur)
+      (part ?HEAD ?F))))
+
+(suppliesBlood MedialFemoralCircumflexArtery FemoralHead)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY FemoralHead)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK MedialFemoralCircumflexArtery)
+      (connected ?A ?TRUNK))))
+
+(subclass HumeralHead BodyPart)
+(documentation HumeralHead EnglishWrittenLanguage "The proximal end of a
+&%Humerus, the ball of the shoulder.  It stands to the &%Humerus as the
+&%FemoralHead does to the &%Femur and fails the same way, at ICD-10 M87.02:
+the &%PosteriorHumeralCircumflexArtery is its supply and there is no second
+one.")
+(termFormat EnglishWrittenLanguage HumeralHead "humeral head")
+(termFormat EnglishWrittenLanguage HumeralHead "head of the humerus")
+
+(=>
+  (instance ?HEAD HumeralHead)
+  (exists (?H)
+    (and
+      (instance ?H Humerus)
+      (part ?HEAD ?H))))
+
+(suppliesBlood PosteriorHumeralCircumflexArtery HumeralHead)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY HumeralHead)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK PosteriorHumeralCircumflexArtery)
+      (connected ?A ?TRUNK))))
+
+;; The scaphoid needs no new term -- Anatomy.kif has it -- but it takes two
+;; branches rather than one, so its closure is asserted of the trunk they share.
+(suppliesBlood DorsalCarpalBranchOfRadialArtery ScaphoidBone)
+(suppliesBlood SuperficialPalmarBranchOfTheRadialArtery ScaphoidBone)
+
+(=>
+  (and
+    (suppliesBlood ?ARTERY ScaphoidBone)
+    (instance ?A ?ARTERY))
+  (exists (?TRUNK)
+    (and
+      (instance ?TRUNK RadialArtery)
+      (connected ?A ?TRUNK))))
+
+;; WHAT THE SINGLE SUPPLY MEANS, which is the claim the three sites are chosen
+;; for.  Where a part has no collateral supply, an interruption is not
+;; survivable by the part: the ischemia is not a risk factor for the necrosis,
+;; it is sufficient for it.  That is why these three parts are the ones M87
+;; names and why the same vessel cut at the same point elsewhere does nothing.
+;; The axioms are deliberately strong -- ANY ischemia of the part, however
+;; brief -- because that is what having one vessel asserts, and the place to
+;; weaken them is a term for the duration, which ICD-10 does not supply.
+(=>
+  (and
+    (instance ?HEAD FemoralHead)
+    (part ?HEAD ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?HEAD))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?HEAD)
+        (causes ?ISCH ?N)))))
+
+(=>
+  (and
+    (instance ?HEAD HumeralHead)
+    (part ?HEAD ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?HEAD))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?HEAD)
+        (causes ?ISCH ?N)))))
+
+(=>
+  (and
+    (instance ?BONE ScaphoidBone)
+    (part ?BONE ?ORG)
+    (instance ?ORG Organism)
+    (instance ?ISCH Ischemia)
+    (located ?ISCH ?BONE))
+  (and
+    (attribute ?ORG Osteonecrosis)
+    (exists (?N)
+      (and
+        (instance ?N Necrosis)
+        (located ?N ?BONE)
+        (causes ?ISCH ?N)))))
 
 (instance OsteitisDeformans DiseaseOrSyndrome)
 (documentation OsteitisDeformans EnglishWrittenLanguage "The condition of
@@ -27061,8 +27366,8 @@ emergency for an unrelated reason, since the same missing enzyme means the
 gland cannot make the hormone that retains salt.")
 (termFormat EnglishWrittenLanguage IntersexCondition "indeterminate sex")
 (codeMapping ICD10CM "Q56" IntersexCondition)
-(diseaseSite IntersexCondition Testis)
-(diseaseSite IntersexCondition AdrenalGland)
+(diseasePossibleSite IntersexCondition Testis)
+(diseasePossibleSite IntersexCondition AdrenalGland)
 
 ;; 162. ICD-10 chapter XVII, Q60-Q64: the kidney and the urinary tract
 ;;
@@ -39025,8 +39330,8 @@ stop short of it, and the axiom below says exactly that with
 
 &%diseaseComplication COULD NOT BE USED, and the reason is a defect this file has
 reported before: &%Sepsis is declared a &%subclass of &%AutoImmuneDisorder, so it
-is a CLASS of conditions where the relation's second argument must be a
-condition.  It is one of the class-shaped conditions catalogued earlier and not
+is a CLASS of processes, &%AutoImmuneDisorder being a &%PathologicProcess, where
+the relation's second argument must be a condition.  It is one of the class-shaped conditions catalogued earlier and not
 yet corrected, and the axiom below is written at the level of the patient to go
 around it rather than to hide it.  Sepsis is also not an autoimmune disorder, but
 that is a second defect in the same declaration and is not addressed here.")
@@ -39043,7 +39348,7 @@ that is a second defect in the same declaration and is not addressed here.")
     (exists (?SEPSIS)
       (and
         (instance ?SEPSIS Sepsis)
-        (attribute ?PATIENT ?SEPSIS))) Possibility))
+        (experiencer ?SEPSIS ?PATIENT))) Possibility))
 
 ;; ===========================================================================
 ;; 251. ICD-10 A07: the protozoa, and a term WMD.kif already had
@@ -39310,3 +39615,679 @@ lasting longer -- a week or more rather than a few days.")
 (diseaseProcess AdenoviralEnteritis Enteritis)
 (diseaseSymptom AdenoviralEnteritis Diarrhea)
 (diseaseTransmission AdenoviralEnteritis FecalOralTransmission)
+
+;; ===========================================================================
+;; 253. ICD-10 A20-A28: the form of a zoonosis is the way the organism got in
+;; ===========================================================================
+;;
+;; AT THE SECOND LEVEL OF A20 TO A28 A SUBCATEGORY NAMES THE FORM THE DISEASE
+;; TAKES IN THE PATIENT, AND THE FORM IS DECIDED BY THE ROUTE THE ORGANISM CAME
+;; IN BY.  Nine categories and twenty-six subcategories pending at the second
+;; level: plague 5, tularemia 5, anthrax 4, brucellosis 4, melioidosis 1,
+;; rat-bite fever 2, erysipeloid 2, leptospirosis 1 and the A28 remainder 2.
+;;
+;; Anthrax shows it most plainly.  A spore rubbed into a cut is cutaneous
+;; anthrax (A22.0), a spore breathed in is pulmonary anthrax (A22.1) and a spore
+;; swallowed in meat is gastrointestinal anthrax (A22.2).  Tularemia's five are
+;; the same list with two added: the skin (A21.0), the eye (A21.1), the lung
+;; (A21.2), the gut (A21.3), and the typhoidal form (A21.7) with no portal to be
+;; found.  Plague's are the flea's bite draining to a lymph node (A20.0), the
+;; same bite reaching the blood with no node (A20.7), and a droplet breathed in
+;; (A20.2).
+;;
+;; SO EACH FORM EARNS A TERM BY SECTION 237'S CRITERION, AND FOR THE REASON
+;; &%PulmonaryTuberculosis DID.  Something is true of every case beyond the
+;; location, and here it is the route, which &%diseaseTransmission states and
+;; which section 246 deliberately does not pass from a disease to its subtypes.
+;; A form is a site together with how the organism reached it.  SUMO already had
+;; &%BubonicPlague, &%PneumonicPlague and &%InhalationalAnthrax from WMD.kif, and
+;; A20.0, A20.2 and A22.1 are mapped to them.  Eight forms are added.
+;;
+;; THE CONSEQUENCE FOR THE FIRST LEVEL IS THE FINDING OF THIS BLOCK.  The parents
+;; were written from their commonest form.  &%Anthrax was given the &%Skin and
+;; &%Ulceration, &%Tularemia the &%LymphNode, the &%Skin, &%Ulceration and
+;; &%Lymphadenitis, &%RatBiteFever the pathogen and the joints of the
+;; streptobacillary form, and &%Leptospirosis the &%Liver, &%Kidney and &%Lung of
+;; Weil's disease.  Each is a universal claim by &%diseaseSite's own axiom, and
+;; each is false of a form the second level names.  Section 246 had been passing
+;; them down: (&%diseaseSite &%InhalationalAnthrax &%Skin) was derivable on
+;; master, which says that everyone who breathed the spores in has a lesion of
+;; the skin.  Fifteen facts are taken off the parents and given to the forms
+;; they are true of, and MDC727 and MDC736 check that they no longer descend.
+;;
+;; WHAT IS NOT A FORM.  Four of the twenty-six are not a route and get no term.
+;; Cellulocutaneous plague (A20.1) is a site of one case.  Plague meningitis
+;; (A20.3) is a second disease the first one caused.  Anthrax sepsis (A22.7) and
+;; Erysipelothrix sepsis (A26.7) are a &%Sepsis, which Medicine.kif declares a
+;; &%PathologicProcess the patient undergoes, and which is the end of any form
+;; rather than a form.  Septicemic plague (A20.7) looks like the same thing and is
+;; not: it is a primary form, the flea's bite going straight to the blood, and it
+;; has its own term.  The four non-forms are rules keyed to the coding act, the
+;; shape section 248 used for A00.1.  The four brucellosis codes are species,
+;; which is section 248 again, and A24.2 is how long the case has lasted, which
+;; needed the one new relation of the block (section 256).
+
+;; ===========================================================================
+;; 254. ICD-10 A20 and A22: plague and anthrax by route
+;; ===========================================================================
+
+(codeMapping ICD10CM "A200" BubonicPlague)
+(codeMapping ICD10CM "A202" PneumonicPlague)
+(codeMapping ICD10CM "A221" InhalationalAnthrax)
+
+(instance SepticemicPlague BacterialDisease)
+(instance SepticemicPlague LifeThreateningDisease)
+(subAttribute SepticemicPlague Plague)
+(documentation SepticemicPlague EnglishWrittenLanguage "The &%Plague of ICD-10
+A20.7, in which &%YersiniaPestis multiplies in the &%Blood without first being
+held in a &%LymphNode.
+
+It is acquired by the bite of a &%Flea, as &%BubonicPlague is, and differs from
+it in having no bubo, which is why it is recognized late and why it is the form
+that most often kills.  The infection is a &%Sepsis, and the clotting it sets
+off can become &%DisseminatedIntravascularCoagulation and &%Gangrene of the
+fingers, toes and nose.")
+(termFormat EnglishWrittenLanguage SepticemicPlague "septicemic plague")
+(codeMapping ICD10CM "A207" SepticemicPlague)
+(diseasePathogen SepticemicPlague YersiniaPestis)
+(diseaseVector SepticemicPlague Flea)
+(diseaseTransmission SepticemicPlague VectorBorneTransmission)
+(diseaseProcess SepticemicPlague Sepsis)
+(diseaseComplication SepticemicPlague DisseminatedIntravascularCoagulation)
+(diseaseComplication SepticemicPlague Gangrene)
+(not
+  (diseaseSite SepticemicPlague LymphNode))
+
+(=>
+  (and
+    (attribute ?ORGANISM SepticemicPlague)
+    (instance ?ORGANISM Organism))
+  (exists (?BLOOD ?BACTERIUM)
+    (and
+      (instance ?BLOOD Blood)
+      (part ?BLOOD ?ORGANISM)
+      (instance ?BACTERIUM YersiniaPestis)
+      (located ?BACTERIUM ?BLOOD))))
+
+;; A20.1, cellulocutaneous plague: the site of one case.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A20.1"))
+  (conditionSite ?PATIENT Plague Skin))
+
+;; A20.3, plague meningitis: a second disease the plague caused, so a
+;; complication of the kind and, in the coded patient, a meningitis whose
+;; organism is the plague's.
+(diseaseComplication Plague BacterialMeningitis)
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A20.3"))
+  (and
+    (attribute ?PATIENT Plague)
+    (attribute ?PATIENT BacterialMeningitis)
+    (conditionPathogen ?PATIENT BacterialMeningitis YersiniaPestis)))
+
+(instance CutaneousAnthrax BacterialDisease)
+(subAttribute CutaneousAnthrax Anthrax)
+(documentation CutaneousAnthrax EnglishWrittenLanguage "The &%Anthrax of ICD-10
+A22.0, acquired when a spore of &%BacillusAnthracis enters a break in the
+&%Skin, usually of someone handling hides, wool or a carcass.
+
+The lesion is an itching bump that becomes a blister and then a painless black
+&%Ulceration with &%Necrosis at its center, which is the eschar the disease is
+named for.  It is the commonest form and the mildest, and the &%Skin and the
+ulcer are true of it and of no other form, which is why they are stated here and
+not of &%Anthrax.")
+(termFormat EnglishWrittenLanguage CutaneousAnthrax "cutaneous anthrax")
+(termFormat EnglishWrittenLanguage CutaneousAnthrax "malignant pustule")
+(codeMapping ICD10CM "A220" CutaneousAnthrax)
+(diseasePathogen CutaneousAnthrax BacillusAnthracis)
+(diseaseSite CutaneousAnthrax Skin)
+(diseaseProcess CutaneousAnthrax Ulceration)
+(diseaseProcess CutaneousAnthrax Necrosis)
+(diseaseTransmission CutaneousAnthrax DirectContactTransmission)
+(diseaseTransmission CutaneousAnthrax WoundTransmission)
+
+(instance GastrointestinalAnthrax BacterialDisease)
+(instance GastrointestinalAnthrax LifeThreateningDisease)
+(subAttribute GastrointestinalAnthrax Anthrax)
+(documentation GastrointestinalAnthrax EnglishWrittenLanguage "The &%Anthrax of
+ICD-10 A22.2, acquired by eating undercooked meat of an animal that died of it.
+
+The spores lodge in the &%Pharynx or in the &%Intestine, and the lesion at
+either is the eschar of &%CutaneousAnthrax on a lining instead of on the skin.
+The intestinal case bleeds and perforates, and it kills a large part of those
+it is not treated in.")
+(termFormat EnglishWrittenLanguage GastrointestinalAnthrax "gastrointestinal anthrax")
+(codeMapping ICD10CM "A222" GastrointestinalAnthrax)
+(diseasePathogen GastrointestinalAnthrax BacillusAnthracis)
+(diseaseTransmission GastrointestinalAnthrax FoodborneTransmission)
+(diseaseProcess GastrointestinalAnthrax Ulceration)
+
+(=>
+  (and
+    (attribute ?ORGANISM GastrointestinalAnthrax)
+    (instance ?ORGANISM Organism))
+  (exists (?PART ?PROC)
+    (and
+      (or
+        (instance ?PART Pharynx)
+        (instance ?PART Intestine))
+      (part ?PART ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?PART))))
+
+;; A22.7, anthrax sepsis: the end of any form, and a process the patient
+;; undergoes rather than a condition the patient bears.
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A22.7"))
+  (and
+    (attribute ?PATIENT Anthrax)
+    (exists (?SEPSIS)
+      (and
+        (instance ?SEPSIS Sepsis)
+        (experiencer ?SEPSIS ?PATIENT)))))
+
+;; ===========================================================================
+;; 255. ICD-10 A21: tularemia's five portals
+;; ===========================================================================
+;;
+;; &%FrancisellaTularensis enters by any of four portals and the disease takes
+;; its form from which: a tick bite or a skinned rabbit gives the ulcer and the
+;; node, a rubbed eye gives the eye and the node, a breath of dust gives the
+;; lung, and a swallow of water or meat gives the throat or the gut.  The fifth
+;; form, typhoidal, is the one in which no portal is found, and it is defined by
+;; what it lacks.  So it carries the file's known negatives: no ulcer and no
+;; inflamed node, the two things the first level had said of every case.
+
+(instance UlceroglandularTularemia BacterialDisease)
+(subAttribute UlceroglandularTularemia Tularemia)
+(documentation UlceroglandularTularemia EnglishWrittenLanguage "The
+&%Tularemia of ICD-10 A21.0, acquired through the &%Skin from the bite of a
+&%Tick or from handling an infected animal.
+
+An &%Ulceration forms where the organism entered and the &%LymphNode draining it
+swells with &%Lymphadenitis.  It is the commonest form, and the one the first
+level had described as tularemia in general.")
+(termFormat EnglishWrittenLanguage UlceroglandularTularemia "ulceroglandular tularemia")
+(codeMapping ICD10CM "A210" UlceroglandularTularemia)
+(diseaseSite UlceroglandularTularemia Skin)
+(diseaseSite UlceroglandularTularemia LymphNode)
+(diseaseProcess UlceroglandularTularemia Ulceration)
+(diseaseProcess UlceroglandularTularemia Lymphadenitis)
+(diseaseVector UlceroglandularTularemia Tick)
+(diseaseTransmission UlceroglandularTularemia DirectContactTransmission)
+(diseaseTransmission UlceroglandularTularemia VectorBorneTransmission)
+
+(instance OculoglandularTularemia BacterialDisease)
+(subAttribute OculoglandularTularemia Tularemia)
+(documentation OculoglandularTularemia EnglishWrittenLanguage "The &%Tularemia
+of ICD-10 A21.1, acquired when a contaminated hand touches the &%Eye.
+
+The eye shows a painful &%Conjunctivitis and the &%LymphNode in front of the ear
+swells with &%Lymphadenitis.  It is the ulceroglandular form with the eye in
+place of the skin.")
+(termFormat EnglishWrittenLanguage OculoglandularTularemia "oculoglandular tularemia")
+(codeMapping ICD10CM "A211" OculoglandularTularemia)
+(diseaseSite OculoglandularTularemia Eye)
+(diseaseSite OculoglandularTularemia LymphNode)
+(diseaseProcess OculoglandularTularemia Conjunctivitis)
+(diseaseProcess OculoglandularTularemia Lymphadenitis)
+(diseaseTransmission OculoglandularTularemia DirectContactTransmission)
+
+(instance PulmonaryTularemia BacterialDisease)
+(instance PulmonaryTularemia LifeThreateningDisease)
+(subAttribute PulmonaryTularemia Tularemia)
+(documentation PulmonaryTularemia EnglishWrittenLanguage "The &%Tularemia of
+ICD-10 A21.2, acquired by breathing in the organism, as farmers mowing over a
+dead rabbit and laboratory workers have.
+
+It is a &%Pneumonia, and with the typhoidal form it is the one that kills when
+untreated.  It is also the form a weapon would produce, which is why
+&%FrancisellaTularensis is in WMD.kif.")
+(termFormat EnglishWrittenLanguage PulmonaryTularemia "pulmonary tularemia")
+(termFormat EnglishWrittenLanguage PulmonaryTularemia "pneumonic tularemia")
+(codeMapping ICD10CM "A212" PulmonaryTularemia)
+(diseasePathogen PulmonaryTularemia FrancisellaTularensis)
+(diseaseSite PulmonaryTularemia Lung)
+(diseaseTransmission PulmonaryTularemia InhalationTransmission)
+
+(=>
+  (attribute ?ORGANISM PulmonaryTularemia)
+  (attribute ?ORGANISM Pneumonia))
+
+(instance GastrointestinalTularemia BacterialDisease)
+(subAttribute GastrointestinalTularemia Tularemia)
+(documentation GastrointestinalTularemia EnglishWrittenLanguage "The
+&%Tularemia of ICD-10 A21.3, acquired by swallowing the organism in water or
+undercooked meat.
+
+The lesion is in the &%Pharynx, where it is a sore throat with swollen nodes in
+the neck, or in the &%Intestine, where it is pain and diarrhea.")
+(termFormat EnglishWrittenLanguage GastrointestinalTularemia "gastrointestinal tularemia")
+(termFormat EnglishWrittenLanguage GastrointestinalTularemia "oropharyngeal tularemia")
+(codeMapping ICD10CM "A213" GastrointestinalTularemia)
+(diseaseTransmission GastrointestinalTularemia IngestionTransmission)
+
+(=>
+  (and
+    (attribute ?ORGANISM GastrointestinalTularemia)
+    (instance ?ORGANISM Organism))
+  (exists (?PART ?PROC)
+    (and
+      (or
+        (instance ?PART Pharynx)
+        (instance ?PART Intestine))
+      (part ?PART ?ORGANISM)
+      (instance ?PROC PathologicProcess)
+      (located ?PROC ?PART))))
+
+(instance TyphoidalTularemia BacterialDisease)
+(instance TyphoidalTularemia LifeThreateningDisease)
+(subAttribute TyphoidalTularemia Tularemia)
+(documentation TyphoidalTularemia EnglishWrittenLanguage "The &%Tularemia of
+ICD-10 A21.7, generalized tularemia, in which there is &%Fever and illness of
+the whole body with no portal of entry to be found.
+
+It has no &%Ulceration and no &%Lymphadenitis, which is what defines it, and so
+it is the one form a clinician cannot recognize from what the organism did where
+it entered.  It kills more often than any form but the pulmonary one.")
+(termFormat EnglishWrittenLanguage TyphoidalTularemia "typhoidal tularemia")
+(termFormat EnglishWrittenLanguage TyphoidalTularemia "generalized tularemia")
+(codeMapping ICD10CM "A217" TyphoidalTularemia)
+(diseaseSymptom TyphoidalTularemia Fever)
+(not
+  (diseaseProcess TyphoidalTularemia Ulceration))
+(not
+  (diseaseProcess TyphoidalTularemia Lymphadenitis))
+
+;; ===========================================================================
+;; 256. How long a case has lasted
+;; ===========================================================================
+;;
+;; A24.1 is "acute and fulminating melioidosis" and A24.2 "subacute and chronic
+;; melioidosis": one disease, one organism, one route, and two codes that differ
+;; only in how long the case has gone on.  That is a fact about the case, like
+;; the severity of section 235 and the course of section 242, and it is neither
+;; of them.  &%conditionCourse says whether a case lets up -- intermittent or
+;; persistent -- and a chronic case may be either, as a chronic asthma is.  And
+;; &%DiseaseCourseAttribute is declared exhaustive over its two values, so
+;; acute and chronic cannot be added to it without contradicting that.
+;;
+;; SO THE BLOCK NEEDS ONE RELATION, &%conditionChronicity, the sixth to take the
+;; patient first.  Section 248 decided not to merge these relations into one
+;; because their third arguments have different sorts and the sorts catch
+;; errors, and this is that decision applied again.
+;;
+;; IT ALSO SETTLES A CLAIM THE LAST BLOCK MADE AND COULD NOT STATE.  The coverage
+;; table recorded A06.0 and A06.1, acute and chronic amebiasis, as
+;; &%Amebiasis "with conditionCourse", and &%conditionCourse has no acute or
+;; chronic value to give it.  The two rules below for A06 say it with the
+;; relation that can.
+;;
+;; &%ChronicDisease in Mid-level-ontology.kif is a class of DISEASES, and it is
+;; deliberately not bridged to &%Chronic.  Its own documentation lists Lyme
+;; disease, whose first weeks are an acute case, so a rule that every case of a
+;; chronic disease is chronic would be false.
+
+(subclass DiseaseChronicityAttribute RelationalAttribute)
+(documentation DiseaseChronicityAttribute EnglishWrittenLanguage "A
+&%RelationalAttribute saying how long one &%Organism's case of one
+&%DiseaseOrSyndrome has lasted: &%Acute, &%Subacute or &%Chronic.  It is
+relational for the reason &%DiseaseCourseAttribute is, the duration being a
+property of a patient and a condition together, and it is independent of that
+attribute, since a chronic case may be intermittent or persistent.")
+(termFormat EnglishWrittenLanguage DiseaseChronicityAttribute "disease chronicity")
+
+(instance Acute DiseaseChronicityAttribute)
+(documentation Acute EnglishWrittenLanguage "The &%DiseaseChronicityAttribute
+of a case that began recently and quickly.  ICD-10 A24.1 is
+an acute melioidosis and A06.0 an acute amebic dysentery.")
+(termFormat EnglishWrittenLanguage Acute "acute")
+
+(instance Subacute DiseaseChronicityAttribute)
+(documentation Subacute EnglishWrittenLanguage "The
+&%DiseaseChronicityAttribute of a case that has gone on longer than an
+&%Acute one and not yet as long as a &%Chronic one.")
+(termFormat EnglishWrittenLanguage Subacute "subacute")
+
+(instance Chronic DiseaseChronicityAttribute)
+(documentation Chronic EnglishWrittenLanguage "The &%DiseaseChronicityAttribute
+of a case that has gone on for months.  ICD-10 A24.2 is a chronic melioidosis
+and A06.1 a chronic intestinal amebiasis.")
+(termFormat EnglishWrittenLanguage Chronic "chronic")
+
+(exhaustiveAttribute DiseaseChronicityAttribute Acute Subacute Chronic)
+(contraryAttribute Acute Subacute)
+(contraryAttribute Acute Chronic)
+(contraryAttribute Subacute Chronic)
+(successorAttribute Acute Subacute)
+(successorAttribute Subacute Chronic)
+
+;; Three durations and no more, stated as a rule for the reason
+;; &%DiseaseCourseAttribute's two are.
+(=>
+  (instance ?CHRONICITY DiseaseChronicityAttribute)
+  (or
+    (equal ?CHRONICITY Acute)
+    (equal ?CHRONICITY Subacute)
+    (equal ?CHRONICITY Chronic)))
+
+(instance conditionChronicity TernaryPredicate)
+(domain conditionChronicity 1 Organism)
+(domain conditionChronicity 2 DiseaseOrSyndrome)
+(domain conditionChronicity 3 DiseaseChronicityAttribute)
+(documentation conditionChronicity EnglishWrittenLanguage "(&%conditionChronicity
+?ORGANISM ?CONDITION ?CHRONICITY) means that ?ORGANISM's case of ?CONDITION has
+lasted as long as ?CHRONICITY says.  It is the sixth relation in this file to
+take the patient first, after &%conditionSeverity, &%conditionSite,
+&%conditionCourse, &%conditionSubstance and &%conditionPathogen, and it is kept
+apart from &%conditionCourse because a case's duration and whether it lets up
+are independent.")
+(termFormat EnglishWrittenLanguage conditionChronicity "condition chronicity")
+(format EnglishWrittenLanguage conditionChronicity "%1's %2 %n{isn't} %3")
+
+(=>
+  (conditionChronicity ?ORGANISM ?CONDITION ?CHRONICITY)
+  (attribute ?ORGANISM ?CONDITION))
+
+;; A case has one duration at a time.  It changes, an acute case becoming
+;; chronic, so the uniqueness is stated within a time as &%conditionCourse's is.
+(=>
+  (and
+    (holdsDuring ?TIME
+      (conditionChronicity ?ORGANISM ?CONDITION ?CHRONICITY1))
+    (holdsDuring ?TIME
+      (conditionChronicity ?ORGANISM ?CONDITION ?CHRONICITY2)))
+  (equal ?CHRONICITY1 ?CHRONICITY2))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A24.1"))
+  (conditionChronicity ?PATIENT Melioidosis Acute))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A24.2"))
+  (or
+    (conditionChronicity ?PATIENT Melioidosis Subacute)
+    (conditionChronicity ?PATIENT Melioidosis Chronic)))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A06.0"))
+  (conditionChronicity ?PATIENT Amebiasis Acute))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A06.1"))
+  (conditionChronicity ?PATIENT Amebiasis Chronic))
+
+;; ===========================================================================
+;; 257. ICD-10 A23 and A25: four species of one disease, and one name for two
+;; ===========================================================================
+;;
+;; A23 AND A25 BOTH DIVIDE BY ORGANISM AND THEY COME OUT OPPOSITE WAYS.  A23.0 to
+;; A23.3 are four species of &%BrucellaBacterium and one illness: the species
+;; tells where the patient caught it -- goats, cattle, pigs or dogs -- and not
+;; what the patient has.  That is section 248's case and the four codes are
+;; rules keyed to the coding act with &%conditionPathogen.
+;;
+;; A25.0 and A25.1 are two organisms of different families and two illnesses
+;; that share a name because both come from a rat.  Spirillum minus gives a bite
+;; that heals and then ulcerates again weeks later, with a swollen regional node
+;; and a fever that relapses; Streptobacillus moniliformis gives a bite that
+;; heals for good and, days later, a fever with a rash and arthritis, and it can
+;; be swallowed in milk with no bite at all.  The incubation, the lesion, the
+;; joints and the route all differ, so each earns a term, and the first level's
+;; &%RatBiteFever -- which had been given Streptobacillus as its only pathogen,
+;; the joints, the arthritis and the milk -- keeps only what the two share.
+
+(subclass BrucellaMelitensis BrucellaBacterium)
+(documentation BrucellaMelitensis EnglishWrittenLanguage "The species of
+&%BrucellaBacterium of ICD-10 A23.0, caught from goats and sheep and the
+commonest and most severe cause of &%Brucellosis.")
+(termFormat EnglishWrittenLanguage BrucellaMelitensis "Brucella melitensis")
+
+(subclass BrucellaAbortus BrucellaBacterium)
+(documentation BrucellaAbortus EnglishWrittenLanguage "The species of
+&%BrucellaBacterium of ICD-10 A23.1, caught from cattle.")
+(termFormat EnglishWrittenLanguage BrucellaAbortus "Brucella abortus")
+
+(subclass BrucellaSuis BrucellaBacterium)
+(documentation BrucellaSuis EnglishWrittenLanguage "The species of
+&%BrucellaBacterium of ICD-10 A23.2, caught from pigs.")
+(termFormat EnglishWrittenLanguage BrucellaSuis "Brucella suis")
+
+(subclass BrucellaCanis BrucellaBacterium)
+(documentation BrucellaCanis EnglishWrittenLanguage "The species of
+&%BrucellaBacterium of ICD-10 A23.3, caught from dogs.")
+(termFormat EnglishWrittenLanguage BrucellaCanis "Brucella canis")
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A23.0"))
+  (conditionPathogen ?PATIENT Brucellosis BrucellaMelitensis))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A23.1"))
+  (conditionPathogen ?PATIENT Brucellosis BrucellaAbortus))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A23.2"))
+  (conditionPathogen ?PATIENT Brucellosis BrucellaSuis))
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A23.3"))
+  (conditionPathogen ?PATIENT Brucellosis BrucellaCanis))
+
+(subclass SpirillumMinus Bacterium)
+(documentation SpirillumMinus EnglishWrittenLanguage "The spiral &%Bacterium
+carried in the mouths of &%Rats that causes &%Spirillosis, ICD-10 A25.0.  It
+has never been grown in culture, so the diagnosis is made by seeing it.")
+(termFormat EnglishWrittenLanguage SpirillumMinus "Spirillum minus")
+
+(instance Spirillosis BacterialDisease)
+(instance Spirillosis ZoonoticDisease)
+(subAttribute Spirillosis RatBiteFever)
+(documentation Spirillosis EnglishWrittenLanguage "The &%RatBiteFever of ICD-10
+A25.0, caused by &%SpirillumMinus and always acquired by a bite.
+
+The bite heals and then, one to three weeks later, opens again as an
+&%Ulceration of the &%Skin, with &%Lymphadenitis in the &%LymphNode draining it
+and a fever that comes back in cycles.  Arthritis is rare, which is the clearest
+clinical difference from &%Streptobacillosis.  It is the form usual in Asia,
+where it is called sodoku.")
+(termFormat EnglishWrittenLanguage Spirillosis "spirillosis")
+(termFormat EnglishWrittenLanguage Spirillosis "spirillary rat-bite fever")
+(termFormat EnglishWrittenLanguage Spirillosis "sodoku")
+(codeMapping ICD10CM "A250" Spirillosis)
+(diseasePathogen Spirillosis SpirillumMinus)
+(diseaseSite Spirillosis Skin)
+(diseaseSite Spirillosis LymphNode)
+(diseaseProcess Spirillosis Ulceration)
+(diseaseProcess Spirillosis Lymphadenitis)
+(diseaseTransmission Spirillosis AnimalBiteTransmission)
+(diseaseIncubation Spirillosis
+  (MeasureFn 7 DayDuration)
+  (MeasureFn 21 DayDuration))
+
+(instance Streptobacillosis BacterialDisease)
+(instance Streptobacillosis ZoonoticDisease)
+(subAttribute Streptobacillosis RatBiteFever)
+(documentation Streptobacillosis EnglishWrittenLanguage "The &%RatBiteFever of
+ICD-10 A25.1, caused by &%StreptobacillusMoniliformis.
+
+The bite heals and stays healed, and two to ten days later come fever, a rash
+and &%JointPain in the large joints.  The same organism swallowed in milk or
+water gives the same illness with no bite, which is Haverhill fever, so unlike
+&%Spirillosis it is not always acquired through a wound.")
+(termFormat EnglishWrittenLanguage Streptobacillosis "streptobacillosis")
+(termFormat EnglishWrittenLanguage Streptobacillosis "streptobacillary rat-bite fever")
+(termFormat EnglishWrittenLanguage Streptobacillosis "Haverhill fever")
+(codeMapping ICD10CM "A251" Streptobacillosis)
+(diseasePathogen Streptobacillosis StreptobacillusMoniliformis)
+(diseaseSite Streptobacillosis BodyJoint)
+(diseaseSymptom Streptobacillosis JointPain)
+(diseaseTransmission Streptobacillosis AnimalBiteTransmission)
+(diseaseTransmission Streptobacillosis IngestionTransmission)
+(diseaseIncubation Streptobacillosis
+  (MeasureFn 2 DayDuration)
+  (MeasureFn 10 DayDuration))
+
+;; ===========================================================================
+;; 258. ICD-10 A26 to A28: the rest of the block
+;; ===========================================================================
+;;
+;; A26.0 is the condition &%Erysipeloid already is, whose documentation confines
+;; it to the hands, so A26 and A26.0 are one condition at two levels, as A15 and
+;; A15.0 were.  A26.7 is the same organism in the blood, which is a &%Sepsis and
+;; not an erysipeloid, and it is a rule keyed to the coding act.
+;;
+;; A27.0 is the severe form of &%Leptospirosis and has a name of its own, Weil's
+;; disease, which the first level had attached to &%Leptospirosis as a whole
+;; together with the liver and the kidney that only the severe form damages.
+;; Both move to the new term.  The &%Lung, which the first level had also given
+;; every case, becomes a possibility of the disease: bleeding into the lung is
+;; what kills in leptospirosis, and it occurs with and without the jaundice.
+;;
+;; A28.0 needed a genus SUMO lacked as well as its disease.  A28.2 needed only
+;; the disease, both of its species being in the file already.
+;;
+;; THREE DEFECTS OF THE SAME KIND ARE FOUND AND NOT FIXED, because no code of
+;; this block refutes them and each wants a clinical source per site.
+;; &%Brucellosis (&%Liver, &%Spleen, &%Bone), &%Melioidosis (&%Lung, &%Liver,
+;; &%Spleen) and &%Glanders (&%Lung, &%Skin) carry &%diseaseSite facts that are
+;; true of some cases and not of all.  So does &%Amebiasis, with five, two of
+;; them added by section 249 -- and &%diseaseSite's own documentation uses
+;; &%Amebiasis as its example in the per-case reading that its axiom does not
+;; have.
+;;
+;; AND ONE THAT IS FIXED.  Section 250 wrote VibrioVulnificusInfection's sepsis as
+;; (&%attribute ?PATIENT ?SEPSIS) with ?SEPSIS an instance of &%Sepsis.  &%Sepsis
+;; is a &%subclass of &%AutoImmuneDisorder, which is a &%PathologicProcess, so
+;; its instances are processes and cannot be attributes: the typing error this
+;; pass has made in every block, inside a &%modalAttribute where the validator
+;; does not see it.  It now says &%experiencer, as the A40 rules of chapter I do.
+
+(codeMapping ICD10CM "A260" Erysipeloid)
+
+(=>
+  (and
+    (instance ?CODING ICD10Coding)
+    (codingSubject ?CODING ?PATIENT)
+    (codingCode ?CODING "A26.7"))
+  (exists (?SEPSIS ?BLOOD ?BACTERIUM)
+    (and
+      (instance ?SEPSIS Sepsis)
+      (experiencer ?SEPSIS ?PATIENT)
+      (instance ?BLOOD Blood)
+      (part ?BLOOD ?PATIENT)
+      (instance ?BACTERIUM ErysipelothrixRhusiopathiae)
+      (located ?BACTERIUM ?BLOOD))))
+
+(instance WeilsDisease BacterialDisease)
+(instance WeilsDisease LifeThreateningDisease)
+(subAttribute WeilsDisease Leptospirosis)
+(documentation WeilsDisease EnglishWrittenLanguage "The severe form of
+&%Leptospirosis, ICD-10 A27.0, leptospirosis icterohemorrhagica.
+
+The &%Liver fails, giving &%Jaundice, and the &%Kidney fails, giving
+&%AcuteKidneyFailure, while the vessels leak blood into the skin and the lungs.
+It follows the ordinary fever of leptospirosis in a minority of cases, and it is
+the form that kills.")
+(termFormat EnglishWrittenLanguage WeilsDisease "Weil's disease")
+(termFormat EnglishWrittenLanguage WeilsDisease "leptospirosis icterohemorrhagica")
+(codeMapping ICD10CM "A270" WeilsDisease)
+(diseaseSite WeilsDisease Liver)
+(diseaseSite WeilsDisease Kidney)
+(diseaseSymptom WeilsDisease Jaundice)
+(diseaseComplication WeilsDisease AcuteKidneyFailure)
+
+(=>
+  (attribute ?ORGANISM Leptospirosis)
+  (modalAttribute
+    (exists (?LUNG ?BLEED)
+      (and
+        (instance ?LUNG Lung)
+        (part ?LUNG ?ORGANISM)
+        (instance ?BLEED Hemorrhage)
+        (located ?BLEED ?LUNG))) Possibility))
+
+(subclass Pasteurella Bacterium)
+(documentation Pasteurella EnglishWrittenLanguage "The genus of &%Bacterium
+carried in the mouths of cats and dogs that causes &%Pasteurellosis.")
+(termFormat EnglishWrittenLanguage Pasteurella "pasteurella")
+
+(instance Pasteurellosis BacterialDisease)
+(instance Pasteurellosis ZoonoticDisease)
+(documentation Pasteurellosis EnglishWrittenLanguage "The &%BacterialDisease
+of ICD-10 A28.0, an infection by &%Pasteurella, nearly always of a wound made by
+an animal's bite.
+
+What distinguishes it from the other infections of a bite is speed: the wound
+is red, swollen and painful within a day.")
+(termFormat EnglishWrittenLanguage Pasteurellosis "pasteurellosis")
+(codeMapping ICD10CM "A280" Pasteurellosis)
+(diseasePathogen Pasteurellosis Pasteurella)
+(diseaseTransmission Pasteurellosis AnimalBiteTransmission)
+(diseaseIncubation Pasteurellosis
+  (MeasureFn 3 HourDuration)
+  (MeasureFn 24 HourDuration))
+
+(instance ExtraintestinalYersiniosis BacterialDisease)
+(instance ExtraintestinalYersiniosis ZoonoticDisease)
+(documentation ExtraintestinalYersiniosis EnglishWrittenLanguage "The
+&%BacterialDisease of ICD-10 A28.2, an infection by &%YersiniaEnterocolitica or
+&%YersiniaPseudotuberculosis outside the &%Intestine.
+
+The organism is swallowed, as in &%YersiniaEnterocoliticaEnteritis, and crosses
+the gut wall to settle somewhere else, most often the lymph nodes of the
+mesentery, where it imitates appendicitis.  It has no single
+&%diseasePathogen, being caused by either of two species, so the organism is
+stated by the rule below.")
+(termFormat EnglishWrittenLanguage ExtraintestinalYersiniosis "extraintestinal yersiniosis")
+(codeMapping ICD10CM "A282" ExtraintestinalYersiniosis)
+(diseaseTransmission ExtraintestinalYersiniosis FoodborneTransmission)
+(diseaseComplication YersiniaEnterocoliticaEnteritis ExtraintestinalYersiniosis)
+
+(=>
+  (and
+    (attribute ?ORGANISM ExtraintestinalYersiniosis)
+    (instance ?ORGANISM Organism))
+  (exists (?BACTERIUM ?PART)
+    (and
+      (or
+        (instance ?BACTERIUM YersiniaEnterocolitica)
+        (instance ?BACTERIUM YersiniaPseudotuberculosis))
+      (part ?PART ?ORGANISM)
+      (not
+        (instance ?PART Intestine))
+      (located ?BACTERIUM ?PART))))
