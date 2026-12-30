@@ -1,14 +1,14 @@
 {
   "version": 1,
   "complete": true,
-  "sumo_commit": "f419f569bfbecef63b5704e18d30d82b33d9ca44",
-  "run_id": "52563901998",
+  "sumo_commit": "3d0827acce2a656466ff233edb0074e72a15154c",
+  "run_id": "52786402796",
   "run_attempt": 1,
   "engine": {
-    "commit": "770086a83bc11a7738405924dcf5a2086d744de3",
-    "fingerprint": "0931fae2aaf6de4dd6a9ebf9115b84ce67ca9e3e23bcc2757fba635e35930218"
+    "commit": "41cdaaa93bfd30340b54ca38da72b9540987fc4b",
+    "fingerprint": "eb4e0be09318ca5ef4f8034972105803cc9bf07722e337688aaff12ef9ee6b72"
   },
-  "fingerprint": "643d85ecae0a68d62d6b1f0d15eb6bd8629f9c1b20a4635c0d2d2ed9b845e697",
+  "fingerprint": "5995768255d8afd3d501874efa7c67a9a07afcc10a77c232a71102386de85f52",
   "constituents": [
     {
       "name": "Astronomy.kif",
@@ -132,7 +132,7 @@
     },
     {
       "name": "MedicalConditions.kif",
-      "sha256": "a120ae7d725601ece3102bf2068c9b8ea2b3fa5df1c117bab2679016b61dc01e"
+      "sha256": "2ec16a26def13e5f9a66c93a43a89ed9a6eb47c424152795074d52a3e1b947f2"
     },
     {
       "name": "HPOFindings.kif",
